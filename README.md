@@ -76,7 +76,8 @@ Roke's documentation is written for both human engineers and coding agents:
 ```sh
 bun install
 bun run validate                  # build, typecheck, package tests, static checks, then perf gates
-bun run validate:checks           # same without perf gates (as CI's required job runs it)
+bun run validate:checks           # same without perf gates, the checks in parallel
+bun run validate:ci               # the same checks one at a time, as CI runs them
 bun run test:examples             # run every example's test suite
 bun run example                   # list all runnable examples
 bun run example recipes           # five offline one-file recipes: tool, approval, crash, store, delegate

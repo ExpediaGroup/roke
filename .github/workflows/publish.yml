@@ -60,7 +60,7 @@ jobs:
         with:
           node-version: 24
       - run: bun install --ignore-scripts
-      - run: bun run validate:checks
+      - run: bun run validate:ci
       - name: Pack the validated build and install it as a consumer would
         id: pack
         shell: bash

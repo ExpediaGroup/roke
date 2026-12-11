@@ -26,6 +26,7 @@
     "validate:test": "BUN_VERSION=$(bun --version) turbo run test --only --filter=@expediagroup/roke -- --conditions=localdev",
     "validate:perf": "BUN_VERSION=$(bun --version) turbo run test:perf --only -- --conditions=localdev",
     "validate:checks": "bun run build && bun run --parallel validate:typecheck validate:test validate:static",
+    "validate:ci": "bun run build && bun run validate:typecheck && bun run validate:test && bun run validate:static",
     "validate": "bun run validate:checks && bun run validate:perf",
     "example": "bun scripts/run-example.ts",
     "bench": "bun run --cwd examples/one-log-host bench"
