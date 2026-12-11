@@ -8,7 +8,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@opentui/core": "^0.8.2",
+    "@opentui/core": "^0.9.17",
     "models": "workspace:*",
     "roke": "workspace:*",
     "shared": "workspace:*",
