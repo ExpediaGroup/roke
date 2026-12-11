@@ -9,7 +9,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "hono": "^4.7.0",
+    "hono": "^5.0.0",
     "input-framing": "workspace:*",
     "models": "workspace:*",
     "roke": "workspace:*",
