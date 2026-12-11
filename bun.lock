@@ -21,7 +21,7 @@
         "@types/bun": "^1.2.0",
         "shared": "workspace:*",
         "typescript": "^5.7.0",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
     },
     "examples/cli": {
@@ -32,7 +32,7 @@
         "roke": "workspace:*",
         "shared": "workspace:*",
         "web-tree-sitter": "0.25.10",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -44,7 +44,7 @@
       "dependencies": {
         "roke": "workspace:*",
         "shared": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -60,7 +60,7 @@
         "@types/bun": "^1.2.0",
         "shared": "workspace:*",
         "typescript": "^5.7.0",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
     },
     "examples/input-framing": {
@@ -73,7 +73,7 @@
         "compaction-strategies": "workspace:*",
         "shared": "workspace:*",
         "typescript": "^5.7.0",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
     },
     "examples/integrations/models": {
@@ -91,7 +91,7 @@
       "dependencies": {
         "@modelcontextprotocol/sdk": "^1.25.0",
         "roke": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -102,7 +102,7 @@
       "name": "observability",
       "dependencies": {
         "roke": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -115,7 +115,7 @@
         "compaction-strategies": "workspace:*",
         "roke": "workspace:*",
         "shared": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -127,7 +127,7 @@
       "dependencies": {
         "roke": "workspace:*",
         "shared": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -139,7 +139,7 @@
       "dependencies": {
         "roke": "workspace:*",
         "shared": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -153,7 +153,7 @@
         "pg": "8.23.1",
         "roke": "workspace:*",
         "shared": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -190,7 +190,7 @@
       "dependencies": {
         "roke": "workspace:*",
         "shared": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -201,7 +201,7 @@
       "name": "roke",
       "version": "0.1.0",
       "dependencies": {
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -218,7 +218,7 @@
         "compaction-strategies": "workspace:*",
         "models": "workspace:*",
         "roke": "workspace:*",
-        "zod": "^4.0.0",
+        "zod": "^4.6.7",
       },
       "devDependencies": {
         "@types/bun": "^1.2.0",
@@ -713,7 +713,7 @@
 
     "yocto-queue": ["yocto-queue@0.1.0", "", {}, "sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q=="],
 
-    "zod": ["zod@4.3.6", "", {}, "sha512-rftlrkhHZOcjDwkGlnUtZZkvaPHCsDATp4pGpuOOMDaTdDDXF91wuVDJoWoPsKX/3YPQ5fHuF3STjcYyKr+Qhg=="],
+    "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 
     "zod-to-json-schema": ["zod-to-json-schema@3.25.2", "", { "peerDependencies": { "zod": "^3.25.28 || ^4" } }, "sha512-O/PgfnpT1xKSDeQYSCfRI5Gy3hPf91mKVDuYLUHZJMiDFptvP41MSnWofm8dnCm0256ZNfZIM7DSzuSMAFnjHA=="],
 

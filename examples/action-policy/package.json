@@ -15,7 +15,7 @@
     "@types/bun": "^1.2.0",
     "shared": "workspace:*",
     "typescript": "^5.7.0",
-    "zod": "^4.0.0"
+    "zod": "^4.6.7"
   },
   "description": "An action policy built on roke's gate, labels, tool_result reducer action and GuardPolicy: the source x sink x volume gate, session export totals, the export and tool-call budgets, and a strict output-schema guard",
   "needsCreds": false
