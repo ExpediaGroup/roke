@@ -1,0 +1,24 @@
+{
+  "name": "scale-out",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun --conditions=localdev run src/driver.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.11",
+    "pg": "8.23.1",
+    "@expediagroup/roke": "workspace:*",
+    "shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "@types/pg": "8.23.1",
+    "typescript": "^5.7.0"
+  },
+  "description": "Scale-out: Roke across processes two ways, a shared Postgres RecordStore and routed SQLite slots under docker compose, through a rolling restart, a crash and a slot move",
+  "needsCreds": false
+}

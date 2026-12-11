@@ -1,0 +1,23 @@
+{
+  "name": "one-log-host",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun --conditions=localdev run src/index.ts",
+    "bench": "bun --conditions=localdev run src/bench.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "compaction-strategies": "workspace:*",
+    "@expediagroup/roke": "workspace:*",
+    "shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "One-log host: roke/host over the kernel SessionLog, with a walkthrough and a stress bench for resident cost, hydrate, write, and fairness",
+  "needsCreds": false
+}

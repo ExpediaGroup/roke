@@ -1,0 +1,114 @@
+/* Roke theme. Paper and ink, one rule weight, one accent, monospace body, headlines like a
+   photocopied zine. Square corners, no shadows, no gradients. */
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;700&family=Press+Start+2P&display=swap');
+
+/* ---- tokens ---- */
+:root {
+  --paper: #f4f1ea;
+  --ink: #111;
+  --accent: #ff3b1f;
+  --dim: #9a9a9a;
+  --rule: 3px solid var(--ink);
+  --rule-dots: 3px dotted var(--ink);
+  --hair: 1px solid var(--ink);
+  --hair-dots: 1px dotted var(--ink);
+  --mono: 'IBM Plex Mono', 'Courier New', monospace;
+  --head: 'Archivo Black', Impact, 'Arial Black', sans-serif;
+  --pixel: 'Press Start 2P', monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #141414;
+    --ink: #f4f1ea;
+    --dim: #7a7a7a;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --paper: #141414;
+  --ink: #f4f1ea;
+  --dim: #7a7a7a;
+  color-scheme: dark;
+}
+
+/* ---- base ---- */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 16px; line-height: 1.5; }
+a { color: var(--ink); }
+.wrap { max-width: 920px; margin: 0 auto; padding: 24px 20px 80px; }
+
+h1 { font-family: var(--head); font-size: clamp(40px, 8vw, 72px); line-height: .9; margin: 24px 0 10px; letter-spacing: -.03em; }
+h2 { font-family: var(--head); font-size: clamp(26px, 4vw, 40px); line-height: 1; margin: 0 0 16px; letter-spacing: -.01em; }
+
+hr { border: 0; border-top: var(--rule); margin: 36px 0; }
+hr.dots { border-top: var(--rule-dots); }
+
+/* ---- masthead: a ruled strip of small caps, usually three spans ---- */
+.masthead { border-top: var(--rule); border-bottom: var(--rule); padding: 8px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.masthead b { font-weight: 700; }
+
+/* ---- kicker: a section mark above a headline ---- */
+.kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 10px; }
+.kicker::before { content: '§ '; }
+
+/* ---- table: thin rules, a heavy rule under the head, `.n` for a numeral cell ---- */
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: var(--hair); vertical-align: top; }
+th { font-weight: 700; border-bottom: var(--rule); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+td.n { font-family: var(--head); font-size: 22px; white-space: nowrap; width: 1%; }
+td.n.hot { color: var(--accent); }
+
+/* ---- pre: an ink block ---- */
+pre { background: var(--ink); color: var(--paper); padding: 16px 18px; font-size: 14px; line-height: 1.45; overflow-x: auto; margin: 0; border: var(--rule); }
+code { font-family: var(--mono); }
+
+/* ---- quest list: `[ ]` open, `[x]` done, `[>]` now ---- */
+.quest { margin: 0; padding-left: 0; list-style: none; font-size: 16px; }
+.quest li { padding: 6px 0; border-bottom: var(--hair-dots); }
+.quest li::before { content: '[ ] '; }
+.quest li.done::before { content: '[x] '; }
+.quest li.done { text-decoration: line-through; }
+.quest li.now::before { content: '[>] '; color: var(--accent); }
+
+/* ---- status line: small caps, dotted rule, for the live state of a page ---- */
+.status { border-bottom: var(--hair-dots); padding: 6px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+.status .live::before { content: '● '; color: var(--accent); }
+
+/* ---- controls: mono, ruled, square; a button is ink on paper unless `.ghost` ---- */
+button, input, textarea, select { font-family: var(--mono); font-size: 14px; color: var(--ink); background: var(--paper); border: var(--rule); border-radius: 0; padding: 8px 12px; margin: 0; }
+button { background: var(--ink); color: var(--paper); text-transform: uppercase; letter-spacing: .08em; font-weight: 700; cursor: pointer; padding: 8px 18px; }
+button.ghost { background: var(--paper); color: var(--ink); }
+button:hover:not(:disabled) { color: var(--accent); }
+button:disabled, textarea:disabled, input:disabled { opacity: .4; cursor: not-allowed; }
+textarea { resize: none; line-height: 1.5; width: 100%; display: block; }
+textarea:focus, input:focus { outline: var(--rule-dots); outline-offset: 2px; }
+::placeholder { color: var(--dim); }
+
+/* ---- chat: ruled message blocks with a mono role label ---- */
+.chat { display: flex; flex-direction: column; }
+.msg { border-top: var(--rule); padding: 10px 0 18px; }
+.msg .role { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; font-weight: 700; margin: 0 0 8px; }
+.msg.user .role { display: inline-block; background: var(--ink); color: var(--paper); padding: 1px 6px; }
+.msg.error .role { color: var(--accent); }
+.msg .body { white-space: pre-wrap; word-break: break-word; margin: 0; }
+.msg.error .body { border-left: 3px solid var(--accent); padding-left: 12px; }
+.msg.streaming .body::after { content: '▌'; color: var(--accent); animation: blink .8s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* tool events inside a message: `[>]` running, `[x]` done, `[!]` failed */
+.events { list-style: none; margin: 0 0 8px; padding: 0; font-size: 14px; }
+.events li::before { content: '[>] '; color: var(--accent); }
+.events li.done::before { content: '[x] '; color: var(--ink); }
+.events li.failed::before { content: '[!] '; }
+.events li.failed { color: var(--accent); }
+
+/* thinking: a dotted fold the reader can open */
+details.thinking { border: var(--hair-dots); margin: 0 0 10px; }
+details.thinking summary { padding: 4px 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; user-select: none; }
+details.thinking .body { padding: 6px 10px; font-size: 13px; color: var(--dim); max-height: 200px; overflow-y: auto; }
+
+/* ---- footer ---- */
+footer { border-top: var(--rule); margin-top: 48px; padding-top: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }

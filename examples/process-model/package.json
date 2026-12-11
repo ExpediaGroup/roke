@@ -1,0 +1,22 @@
+{
+  "name": "process-model",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "start": "bun --conditions=localdev run src/demo.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@expediagroup/roke": "workspace:*",
+    "shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "A model that is not a chat adapter: a rule built with asModel that judges application state and drives the agent loop through openHarness over a sqliteStore",
+  "needsCreds": false
+}

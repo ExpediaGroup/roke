@@ -1,0 +1,21 @@
+{
+  "name": "recipes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun --conditions=localdev run src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@expediagroup/roke": "workspace:*",
+    "shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "Five recipes, one file each, run offline against a scripted model: a chat agent with a tool, an approval pause resumed by a new harness, a crash mid-tool recovered without a second charge, a RecordStore of your own, and a sub-agent through asExecutable",
+  "needsCreds": false
+}

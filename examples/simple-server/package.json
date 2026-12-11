@@ -1,0 +1,24 @@
+{
+  "name": "simple-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/index.ts",
+    "dev": "bun --watch run src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "hono": "^4.7.0",
+    "input-framing": "workspace:*",
+    "models": "workspace:*",
+    "@expediagroup/roke": "workspace:*",
+    "shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "Hono chat server over roke/host with a browser UI: SSE streaming, a user's conversation list, and an OpenAI Responses model when OPENAI_API_KEY is set, a scripted echo otherwise",
+  "needsCreds": false
+}

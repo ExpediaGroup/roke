@@ -1,0 +1,20 @@
+{
+  "name": "compaction-strategies",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@expediagroup/roke": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "shared": "workspace:*",
+    "typescript": "^5.7.0",
+    "zod": "^4.0.0"
+  },
+  "description": "Compaction strategies and window policies built on roke's CompactionStrategy and WindowPolicy contracts: summarizing, argument truncation, recentExchanges, relevantTo and recentWithinBudget"
+}

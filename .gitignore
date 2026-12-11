@@ -1,0 +1,46 @@
+node_modules/
+dist/
+out/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.swp
+.idea/
+.vscode/
+*.tsbuildinfo
+.turbo/
+.eslintcache
+coverage/
+.claude/worktrees/
+.claude/settings.local.json
+.claude/checkpoints/
+.claude/mailbox/
+.claude/agent-memory-local/
+.cursor/
+.codex/
+.pbl/
+# Local session data written by examples, snippets, and the bench
+.data/
+sessions/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.codegraph/
+# No lockfile at the root or in the package; an example may keep its own
+/bun.lock
+/bun.lockb
+/package-lock.json
+/yarn.lock
+/pnpm-lock.yaml
+/packages/*/bun.lock
+/packages/*/bun.lockb
+# Doc snippets the snippet check generates, and its test's fixtures
+.doc-snippets*/
+# Test timings, validation logs, and packed tarballs
+.test-timings.json
+validate.log
+*.tgz

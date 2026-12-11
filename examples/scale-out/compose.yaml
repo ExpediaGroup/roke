@@ -1,0 +1,82 @@
+# Two deployments, one image. Profile `routed`: a lease service and three nodes of a StatefulSet,
+# each with its own volume (the pod's EBS PVC), all sharing `blobs` (S3). Profile `shared`: one
+# Postgres and three stateless pods. `stop_grace_period` is the pod's
+# terminationGracePeriodSeconds. Built and driven by `bun run example scale-out`; see README.md.
+x-image: &image
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: roke-scale-out:local
+  stop_grace_period: 60s
+
+x-node: &node
+  <<: *image
+  profiles: [routed]
+  depends_on: [lease]
+  environment: &node-env
+    ROLE: node
+    REPLICAS: "3"
+    SLOTS: "32"
+    IMAGE_EVERY_MS: "2000"
+    LEASE_URL: http://lease:3000
+    REPLICATION: ${REPLICATION:-images}
+    LITESTREAM_SYNC_INTERVAL: ${LITESTREAM_SYNC_INTERVAL:-1s}
+
+x-pod: &pod
+  <<: *image
+  profiles: [shared]
+  depends_on:
+    postgres: { condition: service_healthy }
+  environment: &pod-env
+    ROLE: pod
+    LOOPS: "8"
+    LEASE_TTL_MS: "5000"
+    DATABASE_URL: postgres://postgres:roke@postgres:5432/roke
+
+services:
+  lease:
+    <<: *image
+    profiles: [routed]
+    environment: { ROLE: lease, REPLICAS: "3", SLOTS: "32" }
+    ports: ["3200:3000"]
+  roke-0:
+    <<: *node
+    environment: { <<: *node-env, ORDINAL: "0" }
+    ports: ["3100:3000"]
+    volumes: [data-0:/data, blobs:/blobs]
+  roke-1:
+    <<: *node
+    environment: { <<: *node-env, ORDINAL: "1" }
+    ports: ["3101:3000"]
+    volumes: [data-1:/data, blobs:/blobs]
+  roke-2:
+    <<: *node
+    environment: { <<: *node-env, ORDINAL: "2" }
+    ports: ["3102:3000"]
+    volumes: [data-2:/data, blobs:/blobs]
+
+  postgres:
+    image: postgres:17-alpine
+    profiles: [shared]
+    environment: { POSTGRES_PASSWORD: roke, POSTGRES_DB: roke }
+    command: ["postgres", "-c", "max_connections=200"]
+    ports: ["5433:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "roke"]
+      interval: 1s
+      retries: 30
+  pod-0:
+    <<: *pod
+    environment: { <<: *pod-env, ORDINAL: "0" }
+  pod-1:
+    <<: *pod
+    environment: { <<: *pod-env, ORDINAL: "1" }
+  pod-2:
+    <<: *pod
+    environment: { <<: *pod-env, ORDINAL: "2" }
+
+volumes:
+  data-0:
+  data-1:
+  data-2:
+  blobs:

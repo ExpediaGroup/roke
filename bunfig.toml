@@ -1,0 +1,8 @@
+[install]
+peer = false
+
+[install.lockfile]
+save = false
+
+[test]
+coveragePathIgnorePatterns = ["**/dist/**", "**/examples/**"]

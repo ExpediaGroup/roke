@@ -1,0 +1,16 @@
+{
+  "name": "doc-consumer",
+  "private": true,
+  "type": "module",
+  "description": "Exists only to typecheck roke's doc snippets (scripts/validate-doc-snippets.ts): a consumer of the package that declares everything its docs import",
+  "dependencies": {
+    "compaction-strategies": "workspace:*",
+    "models": "workspace:*",
+    "@expediagroup/roke": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  }
+}
