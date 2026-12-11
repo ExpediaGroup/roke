@@ -11,8 +11,8 @@
     "roke": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   },
   "description": "One model adapter, the OpenAI Responses API: an example of writing a ChatSource over fetch"
 }

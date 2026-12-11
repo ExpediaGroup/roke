@@ -12,8 +12,8 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   },
   "description": "Reconciling an external effect by key after a crash: an idempotent charge tool that looks its payment up by (sessionId, actionId) before acting, killed at each point and recovered, against a tool that is not idempotent",
   "needsCreds": false

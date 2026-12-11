@@ -15,9 +15,9 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.0",
+    "@types/bun": "^1.4.5",
     "@types/pg": "8.23.1",
-    "typescript": "^5.7.0"
+    "typescript": "^7.0.2"
   },
   "description": "Scale-out: Roke across processes two ways, a shared Postgres RecordStore and routed SQLite slots under docker compose, through a rolling restart, a crash and a slot move",
   "needsCreds": false

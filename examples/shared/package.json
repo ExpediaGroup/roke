@@ -16,8 +16,8 @@
     "roke": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   },
   "description": "Helpers more than one example uses, one entry point per capability so an example loads only what it imports: chat-generator processes, scripted-model pieces, draining a turn for its result, and bench measurement; no outside dependency"
 }

@@ -15,8 +15,8 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   },
   "description": "One-log host: roke/host over the kernel SessionLog, with a walkthrough and a stress bench for resident cost, hydrate, write, and fairness",
   "needsCreds": false

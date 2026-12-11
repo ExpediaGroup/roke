@@ -16,8 +16,8 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   },
   "description": "Durable Code Mode as a non-chat Model: a sandboxed JS script whose tool calls are Roke actions, replayed from the session fold across crashes without a separate journal",
   "needsCreds": false

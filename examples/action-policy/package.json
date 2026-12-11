@@ -12,9 +12,9 @@
     "roke": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.0",
+    "@types/bun": "^1.4.5",
     "shared": "workspace:*",
-    "typescript": "^5.7.0",
+    "typescript": "^7.0.2",
     "zod": "^4.0.0"
   },
   "description": "An action policy built on roke's gate, labels, tool_result reducer action and GuardPolicy: the source x sink x volume gate, session export totals, the export and tool-call budgets, and a strict output-schema guard",

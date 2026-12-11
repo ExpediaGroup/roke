@@ -16,8 +16,8 @@
     "shared": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
   },
   "description": "Hono chat server over roke/host with a browser UI: SSE streaming, a user's conversation list, and an OpenAI Responses model when OPENAI_API_KEY is set, a scripted echo otherwise",
   "needsCreds": false
