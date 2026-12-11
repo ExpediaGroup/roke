@@ -1,0 +1,18 @@
+{
+  "name": "models",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "roke": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "One model adapter, the OpenAI Responses API: an example of writing a ChatSource over fetch"
+}

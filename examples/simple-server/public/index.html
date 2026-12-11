@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROKE · simple-server</title>
+<link rel="stylesheet" href="/theme/theme.css">
+<style>
+  /* Page layout only. Everything visual comes from /theme/theme.css. */
+  html, body { height: 100%; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 16px 20px 20px; height: 100%; display: flex; flex-direction: column; }
+  .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 260px 1fr; gap: 28px; margin-top: 16px; }
+  aside { display: flex; flex-direction: column; min-height: 0; }
+  aside .kicker { margin-top: 6px; }
+  aside .quest { overflow-y: auto; flex: 1; font-size: 14px; }
+  aside .quest li { cursor: pointer; }
+  aside .quest li:hover { color: var(--accent); }
+  aside .quest li { position: relative; padding-right: 3ch; }
+  aside .quest li .when { display: block; font-size: 11px; color: var(--dim); padding-left: 4ch; }
+  aside .quest li .remove { position: absolute; top: 0; right: 0; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--dim); cursor: pointer; font: inherit; visibility: hidden; }
+  aside .quest li:hover .remove, aside .quest li .remove:focus-visible { visibility: visible; }
+  aside .quest li .remove:hover { color: var(--accent); }
+  @media (hover: none) { aside .quest li .remove { visibility: visible; } }
+  aside button { margin-top: 12px; align-self: flex-start; }
+  main { display: flex; flex-direction: column; min-height: 0; }
+  .chat { flex: 1; overflow-y: auto; min-height: 0; padding-right: 4px; }
+  .empty { border-top: var(--rule); padding: 12px 0; font-size: 14px; max-width: 58ch; }
+  .empty kbd { font-family: var(--mono); border: var(--hair); padding: 0 4px; }
+  .composer { border-top: var(--rule); padding-top: 12px; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: stretch; }
+  .composer textarea { min-height: 48px; max-height: 180px; }
+  .hint { font-size: 12px; margin: 8px 0 0; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+  @media (max-width: 720px) {
+    .columns { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    aside .quest { max-height: 160px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <span><b>Roke</b> · simple-server</span>
+    <span>Chat with the kernel over SSE</span>
+    <span id="sessionDisplay">No session</span>
+  </div>
+
+  <div class="columns">
+    <aside>
+      <p class="kicker">Conversations</p>
+      <ol class="quest" id="conversations"></ol>
+      <button class="ghost" id="newChat">New chat</button>
+    </aside>
+
+    <main>
+      <div class="chat" id="messages">
+        <div class="empty" id="emptyState">
+          <p>Send a message to start a conversation with the kernel. Every turn lands in the session log; pick an earlier conversation on the left to continue it.</p>
+          <p><kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for a new line</p>
+        </div>
+      </div>
+      <div class="composer">
+        <textarea id="input" placeholder="Say something to the kernel" rows="1" autofocus></textarea>
+        <button id="sendBtn">Send</button>
+      </div>
+      <p class="hint">POST /api/agent/chat · SSE · GET /api/sessions · DELETE /api/sessions/:id</p>
+    </main>
+  </div>
+
+  <div class="status">
+    <span class="live" id="statusLine">Idle</span>
+    <span>User: local</span>
+  </div>
+</div>
+
+<script type="module">
+import { readEventStream, el, scrollToBottom, autoResize, bindComposer, setBusy } from '/theme/theme.js';
+
+const messagesEl = document.getElementById('messages');
+const emptyState = document.getElementById('emptyState');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+const sessionDisplay = document.getElementById('sessionDisplay');
+const conversationsEl = document.getElementById('conversations');
+const newChatBtn = document.getElementById('newChat');
+const statusLine = document.getElementById('statusLine');
+
+let sessionId = null;
+let streaming = false;
+
+function setSession(id) {
+  sessionId = id;
+  sessionDisplay.textContent = id ? 'Session ' + id : 'No session';
+  markCurrentConversation();
+}
+
+function setStatus(text) {
+  statusLine.textContent = text;
+}
+
+function markCurrentConversation() {
+  conversationsEl.querySelectorAll('li').forEach(function (item) {
+    item.classList.toggle('now', item.dataset.id === sessionId);
+  });
+}
+
+function clearMessages() {
+  messagesEl.innerHTML = '';
+  messagesEl.appendChild(emptyState);
+}
+
+function appendMessage(role, text) {
+  emptyState.remove();
+  const msg = el('div', 'msg ' + role);
+  msg.appendChild(el('p', 'role', role));
+
+  if (role === 'assistant') {
+    msg.appendChild(el('ul', 'events'));
+  }
+
+  msg.appendChild(el('p', 'body', text));
+  messagesEl.appendChild(msg);
+  scrollToBottom(messagesEl);
+
+  return msg;
+}
+
+function addToolEvent(msg, toolName) {
+  const item = el('li', '', toolName);
+  item.dataset.name = toolName;
+  msg.querySelector('.events').appendChild(item);
+  scrollToBottom(messagesEl);
+}
+
+function settleToolEvent(msg, toolName, state) {
+  const running = Array.from(msg.querySelectorAll('.events li')).find(function (item) {
+    return item.dataset.name === toolName && item.className === '';
+  });
+
+  if (running) {
+    running.className = state;
+  }
+}
+
+function thinkingBody(msg) {
+  const existing = msg.querySelector('details.thinking .body');
+
+  if (existing) {
+    return existing;
+  }
+
+  const details = el('details', 'thinking');
+  details.appendChild(el('summary', '', 'thinking'));
+  const body = el('div', 'body');
+  details.appendChild(body);
+  msg.insertBefore(details, msg.querySelector('.events'));
+
+  return body;
+}
+
+function fail(msg, message) {
+  msg.classList.remove('streaming');
+  msg.classList.add('error');
+  msg.querySelector('.role').textContent = 'error';
+  msg.querySelector('.body').textContent = message || 'Unknown error';
+  setStatus('Error');
+}
+
+async function loadConversations() {
+  const response = await fetch('/api/sessions');
+  const body = await response.json();
+  conversationsEl.innerHTML = '';
+
+  body.sessions.forEach(function (session) {
+    const item = el('li', '', session.title || session.sessionId);
+    item.dataset.id = session.sessionId;
+    item.appendChild(el('span', 'when', new Date(session.lastActivity).toLocaleString()));
+    const remove = el('button', 'remove', '×');
+    remove.type = 'button';
+    remove.title = 'Delete conversation';
+    remove.setAttribute('aria-label', 'Delete conversation');
+    remove.addEventListener('click', function (event) {
+      event.stopPropagation();
+      deleteConversation(session.sessionId, session.title || session.sessionId);
+    });
+    item.appendChild(remove);
+    item.addEventListener('click', function () {
+      openConversation(session.sessionId);
+    });
+    conversationsEl.appendChild(item);
+  });
+
+  markCurrentConversation();
+}
+
+async function deleteConversation(id, title) {
+  if (streaming && id === sessionId) {
+    setStatus('Wait for the reply before deleting this conversation');
+    return;
+  }
+
+  if (!confirm('Delete "' + title + '"? This cannot be undone.')) {
+    return;
+  }
+
+  const response = await fetch('/api/sessions/' + encodeURIComponent(id), { method: 'DELETE' });
+
+  if (!response.ok) {
+    setStatus('Delete failed');
+    return;
+  }
+
+  if (id === sessionId) {
+    clearMessages();
+    setSession(null);
+  }
+
+  setStatus('Deleted');
+  loadConversations();
+}
+
+async function openConversation(id) {
+  const response = await fetch('/api/sessions/' + encodeURIComponent(id));
+
+  if (!response.ok) {
+    setStatus('Session not found');
+    return;
+  }
+
+  const body = await response.json();
+  clearMessages();
+  setSession(body.sessionId);
+  body.messages.forEach(function (message) {
+    appendMessage(message.role, message.text);
+  });
+  setStatus('Reopened');
+}
+
+async function sendMessage() {
+  const text = inputEl.value.trim();
+
+  if (!text || streaming) {
+    return;
+  }
+
+  inputEl.value = '';
+  autoResize(inputEl);
+  appendMessage('user', text);
+  streaming = true;
+  setBusy(inputEl, sendBtn, true);
+  setStatus('Streaming');
+
+  const msg = appendMessage('assistant', '');
+  msg.classList.add('streaming');
+  const bodyEl = msg.querySelector('.body');
+  const payload = { message: text, stream: true };
+
+  if (sessionId) {
+    payload.sessionId = sessionId;
+  }
+
+  let fullText = '';
+  let finished = false;
+
+  try {
+    const response = await fetch('/api/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      throw new Error('HTTP ' + response.status);
+    }
+
+    await readEventStream(response, {
+      server_event: function (event) {
+        if (event.type === 'session') {
+          setSession(event.sessionId);
+        }
+        else if (event.type === 'thinking.delta') {
+          thinkingBody(msg).textContent += event.value;
+          scrollToBottom(messagesEl);
+        }
+        else if (event.type === 'text.delta') {
+          fullText += event.value;
+          bodyEl.textContent = fullText;
+          scrollToBottom(messagesEl);
+        }
+        else if (event.type === 'tool.started') {
+          addToolEvent(msg, event.toolName);
+        }
+        else if (event.type === 'tool.completed') {
+          settleToolEvent(msg, event.toolName, 'done');
+        }
+        else if (event.type === 'tool.failed') {
+          settleToolEvent(msg, event.toolName, 'failed');
+        }
+        else if (event.type === 'error') {
+          fail(msg, event.error);
+        }
+      },
+      done: function (result) {
+        finished = true;
+        setStatus('Done · ' + result.outcome + ' · ' + (result.stopReason || 'no decision') + (result.terminationReason ? ' · ' + result.terminationReason : ''));
+      },
+    });
+
+    msg.classList.remove('streaming');
+
+    if (!finished && !msg.classList.contains('error')) {
+      fail(msg, 'The stream ended before the turn finished. Check the server log.');
+    }
+    else if (!fullText && !msg.classList.contains('error')) {
+      bodyEl.textContent = '(empty response)';
+    }
+  }
+  catch (err) {
+    fail(msg, err.message || 'Connection failed');
+  }
+  finally {
+    streaming = false;
+    setBusy(inputEl, sendBtn, false);
+    loadConversations();
+  }
+}
+
+newChatBtn.addEventListener('click', function () {
+  clearMessages();
+  setSession(null);
+  setStatus('Idle');
+  inputEl.focus();
+});
+
+bindComposer(inputEl, sendBtn, sendMessage);
+loadConversations();
+</script>
+</body>
+</html>

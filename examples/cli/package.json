@@ -1,0 +1,24 @@
+{
+  "name": "cli",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun run src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@opentui/core": "^0.8.2",
+    "models": "workspace:*",
+    "roke": "workspace:*",
+    "shared": "workspace:*",
+    "web-tree-sitter": "0.25.10",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "A terminal REPL over a harness for quick testing: an OpenTUI transcript, sessions in a local SQLite store that --resume continues, --events to watch the stream, and an OpenAI Responses model when OPENAI_API_KEY is set, a scripted model otherwise",
+  "needsCreds": false
+}

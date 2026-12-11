@@ -1,0 +1,40 @@
+{
+  "name": "roke",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Expedia Group <oss@expediagroup.com>",
+  "repository": { "type": "git", "url": "git+https://github.com/ExpediaGroup/roke.git" },
+  "packageManager": "bun@1.4.2",
+  "workspaces": ["packages/*", "examples/*", "examples/integrations/*", "scripts/doc-consumer"],
+  "scripts": {
+    "build": "BUN_VERSION=$(bun --version) turbo run build",
+    "typecheck": "BUN_VERSION=$(bun --version) turbo run typecheck",
+    "test": "BUN_VERSION=$(bun --version) turbo run test -- --conditions=localdev",
+    "test:perf": "BUN_VERSION=$(bun --version) turbo run test:perf -- --conditions=localdev",
+    "test:examples": "BUN_VERSION=$(bun --version) turbo run test --only --filter='./examples/**' -- --conditions=localdev",
+    "lint": "eslint . --cache --cache-location .eslintcache",
+    "lint:fix": "eslint . --fix",
+    "validate:axiom7": "bun run scripts/validate-axiom7.ts",
+    "validate:copyright": "bun run scripts/validate-copyright.ts",
+    "fix:copyright": "bun run scripts/validate-copyright.ts --write",
+    "validate:snippets": "bun run scripts/validate-doc-snippets.ts",
+    "validate:scripts": "bun test scripts/",
+    "validate:node": "node --no-warnings scripts/node-smoke.mjs && bun run scripts/pack.ts",
+    "validate:static": "bun run lint && bun run validate:copyright && bun run validate:axiom7 && bun run validate:snippets && bun run validate:scripts && bun run validate:node",
+    "validate:typecheck": "BUN_VERSION=$(bun --version) turbo run typecheck --only",
+    "validate:test": "BUN_VERSION=$(bun --version) turbo run test --only --filter=roke -- --conditions=localdev",
+    "validate:perf": "BUN_VERSION=$(bun --version) turbo run test:perf --only -- --conditions=localdev",
+    "validate:checks": "bun run build && bun run --parallel validate:typecheck validate:test validate:static",
+    "validate": "bun run validate:checks && bun run validate:perf",
+    "example": "bun scripts/run-example.ts",
+    "bench": "bun run --cwd examples/one-log-host bench"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "eslint": "^9",
+    "eslint-config-prettier": "^10",
+    "turbo": "^2.8.0",
+    "typescript-eslint": "^8"
+  }
+}

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      # validate without the perf gates; package.json says what it runs.
+      - run: bun run validate:checks
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Package tests with coverage
+        working-directory: packages/roke
+        shell: bash
+        run: |
+          bun test --parallel --path-ignore-patterns='**/*.perf.test.ts' --conditions=localdev \
+            --coverage --coverage-reporter=text 2>&1 | tee coverage.txt
+          {
+            echo '## Coverage totals'
+            echo
+            echo '```'
+            grep -E '^(File|All files)' coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Shared runners are noisy neighbours: the perf gates compare paired ratios, but a slow runner
+  # can still trip one, so a failure here is a signal to rerun, not a blocked merge.
+  perf:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run validate:perf
+      - name: Bench, small scale
+        run: SCALE=1 bun run bench

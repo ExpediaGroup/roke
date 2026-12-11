@@ -1,0 +1,96 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/roke/**'
+      - 'scripts/build.ts'
+      - 'scripts/pack.ts'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-version:
+    if: github.repository == 'ExpediaGroup/roke'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      should_publish: ${{ steps.version.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./packages/roke/package.json').version")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          if npm view "roke@${VERSION}" version >/dev/null 2>&1; then
+            echo "roke@${VERSION} is already published on npm; skipping."
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "roke@${VERSION} is not on npm yet; will validate and publish."
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  validate:
+    needs: check-version
+    if: needs.check-version.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - run: bun run validate:checks
+
+  publish-npm:
+    needs: [check-version, validate]
+    if: needs.check-version.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - name: Stage clean tarball and publish via npm Trusted Publishing (OIDC)
+        env:
+          PACKAGE_VERSION: ${{ needs.check-version.outputs.version }}
+        run: |
+          TARBALL=$(bun -e "
+            import { mkdirSync, mkdtempSync } from 'node:fs';
+            import { tmpdir } from 'node:os';
+            import { join, resolve } from 'node:path';
+            import { pack, verifyInstall } from './scripts/pack.ts';
+
+            const scratch = mkdtempSync(join(tmpdir(), 'roke-publish-'));
+            const stage = join(scratch, 'stage');
+            const consumer = join(scratch, 'consumer');
+            mkdirSync(stage);
+            mkdirSync(consumer);
+
+            const tarball = pack(resolve('packages/roke'), process.env.PACKAGE_VERSION, stage, scratch);
+            verifyInstall(tarball, consumer);
+            console.log(tarball);
+          " | tail -n 1)
+          npm publish "${TARBALL}" --access public --provenance

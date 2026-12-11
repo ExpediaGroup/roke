@@ -1,0 +1,24 @@
+{
+  "name": "mcp-tools",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "bun --conditions=localdev run src/demo.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.25.0",
+    "roke": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "Bridging MCP server tools into Roke executables using the official @modelcontextprotocol/sdk, with idempotent-false defaults and cancellation propagation",
+  "needsCreds": false
+}

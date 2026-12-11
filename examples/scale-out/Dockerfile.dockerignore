@@ -1,0 +1,5 @@
+*
+!.data/build/node.js
+!.data/build/lease-service.js
+!.data/build/pod.js
+!entrypoint.sh

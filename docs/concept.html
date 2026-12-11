@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROKE — Durable decision-action kernel</title>
+<style>
+  /* GitHub Pages publishes docs/ only, so this page carries the shared Roke theme rules inline. */
+  @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;700&family=Press+Start+2P&display=swap');
+  :root {
+    --paper: #f4f1ea;
+    --ink: #111;
+    --accent: #ff3b1f;
+    --dim: #6f6c66;
+    --rule: 3px solid var(--ink);
+    --rule-dots: 3px dotted var(--ink);
+    --hair: 1px solid var(--ink);
+    --hair-dots: 1px dotted var(--ink);
+    --mono: 'IBM Plex Mono', 'Courier New', monospace;
+    --head: 'Archivo Black', Impact, 'Arial Black', sans-serif;
+    --pixel: 'Press Start 2P', monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--paper); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 15px; line-height: 1.55; }
+  a { color: var(--ink); }
+  a:hover { color: var(--accent); }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 24px 20px 88px; }
+
+  h1 { font-family: var(--head); font-size: clamp(36px, 7.2vw, 72px); line-height: .94; margin: 28px 0 14px; letter-spacing: -.03em; }
+  h2 { font-family: var(--head); font-size: clamp(23px, 3.6vw, 34px); line-height: 1.06; margin: 0 0 14px; letter-spacing: -.01em; }
+  h3 { font-family: var(--head); font-size: 16px; line-height: 1.2; margin: 0 0 6px; }
+  p { max-width: 68ch; margin: 0 0 14px; }
+  hr { border: 0; border-top: var(--rule); margin: 38px 0; }
+  hr.dots { border-top: var(--rule-dots); }
+
+  .masthead { border-top: var(--rule); border-bottom: var(--rule); padding: 8px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; text-transform: uppercase; letter-spacing: .07em; }
+  .masthead a, footer a { text-decoration: none; border-bottom: 1px solid var(--ink); }
+  .masthead a:hover, footer a:hover { border-bottom-color: var(--accent); }
+
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 8px; }
+  .kicker::before { content: '§ '; color: var(--accent); }
+  .deck { font-family: var(--head); font-size: clamp(18px, 2.6vw, 24px); line-height: 1.22; margin: 0 0 14px; max-width: 44ch; }
+  .lede { font-size: 16px; max-width: 66ch; margin: 0 0 18px; }
+
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: stretch; }
+  .three > * { min-width: 0; }
+
+  .panel { border: var(--rule); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .panel p { font-size: 14px; margin: 0; max-width: none; }
+  .panel .foot { margin-top: auto; padding-top: 10px; border-top: var(--hair-dots); font-size: 12px; color: var(--dim); }
+
+  .tag { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; color: var(--accent); }
+
+  .mechanism { border-top: var(--rule); margin-top: 16px; }
+  .mechanism-row { display: grid; grid-template-columns: 230px 1fr; gap: 18px; padding: 14px 0; border-bottom: var(--hair); align-items: baseline; }
+  .mechanism-row .what { font-family: var(--head); font-size: 16px; line-height: 1.18; }
+  .mechanism-row p { margin: 0; font-size: 14px; max-width: none; }
+
+  pre { background: var(--ink); color: var(--paper); padding: 16px 18px; font-size: 13px; line-height: 1.48; overflow-x: auto; margin: 16px 0 0; border: var(--rule); }
+  code { font-family: var(--mono); font-size: .92em; }
+  p code, td code { border-bottom: var(--hair-dots); }
+  pre .c { color: #9a9a9a; }
+  pre .a { color: #ffb3a7; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0 0; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: var(--hair); vertical-align: top; }
+  th { font-weight: 700; border-bottom: var(--rule); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  td:first-child { font-weight: 700; width: 25%; }
+
+  svg { display: block; width: 100%; height: auto; max-width: 100%; margin: 16px 0; }
+  svg text { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
+  svg text.h { font-family: var(--head); font-size: 14px; }
+  svg text.m { fill: var(--dim); font-size: 11px; }
+  svg text.a { fill: var(--accent); font-weight: 700; }
+  svg text.inv { fill: var(--paper); }
+  .box { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+  .boxa { fill: var(--ink); stroke: var(--ink); stroke-width: 2.5; }
+  .ln { stroke: var(--ink); stroke-width: 2; fill: none; }
+  .lna { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+  .dash { stroke-dasharray: 5 5; }
+
+  .callout { border: var(--rule); padding: 16px 18px; margin: 20px 0 0; }
+  footer { border-top: var(--rule); margin-top: 48px; padding-top: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  @media (max-width: 760px) {
+    .three, .mechanism-row { grid-template-columns: 1fr; gap: 10px; }
+    td:first-child { width: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <span>Roke · Durable Decision-Action Kernel</span>
+    <span>Concept</span>
+    <span><a href="index.html">Overview</a> · <a href="usage.html">Usage</a></span>
+  </div>
+
+  <h1>A DURABLE DECISION-ACTION KERNEL.</h1>
+  <p class="deck">Fold recorded facts into state, decide the next actions, record the outcomes, repeat.</p>
+  <p class="lede">Roke is a bounded execution loop backed by an append-only fact log. The decider can be an LLM, a deterministic rule, a workflow, or a sandboxed script. Any harness wraps as a callable action with <code>asExecutable()</code>, so one system can compose several harnesses inside one log, or run with no LLM at all.</p>
+
+  <pre><span class="c">// Fold history into state S (init + evolve); pick the next actions or finish (decide).</span>
+const model = asModel({
+  init(request) { return initialState(request); },
+  evolve(state, entry) { return foldFact(state, entry); },
+  async *decide(ask) {
+    <span class="c">// Return { kind: 'act', actions } or { kind: 'finish', text }</span>
+    return nextDecision(ask.state, ask.executables);
+  },
+});</pre>
+
+  <hr>
+
+  <p class="kicker">The loop</p>
+  <h2>Fold history in, decide actions out.</h2>
+  <p>A <code>Model&lt;S&gt;</code> owns its state type <code>S</code>. On each step, the kernel folds recorded facts from the session log through <code>evolve</code> and calls <code>decide</code> to return either a batch of actions or a final result. The model holds no mutable state and runs no side effects; the kernel runs every action inside a bounded scope, records intents and outcomes, and feeds them into the next step.</p>
+
+  <svg viewBox="0 0 880 218" role="img" aria-label="Session log folds through init and evolve into Model state S; decide returns actions or finish; Roke kernel enforces bounds, intent, and persistence, appending facts back to the log">
+    <rect x="8" y="22" width="206" height="154" class="box"/>
+    <text x="22" y="46" class="h">FACT LOG</text>
+    <text x="22" y="64" class="m">append-only · epoch-fenced</text>
+    <text x="22" y="92">1. opening (JSON input)</text>
+    <text x="22" y="114">2. decision + intent</text>
+    <text x="22" y="136">3. answer (outcome)</text>
+    <text x="22" y="162" class="a">source of truth</text>
+
+    <path d="M214 98 L272 98" class="ln"/>
+    <polygon points="272,98 263,93 263,103" fill="#111"/>
+    <text x="225" y="88" class="m">fold</text>
+
+    <rect x="276" y="22" width="256" height="154" class="boxa"/>
+    <text x="292" y="48" class="h inv">MODEL&lt;S&gt;</text>
+    <text x="292" y="66" class="m">pure fold · no side effects</text>
+    <text x="292" y="96" class="inv">init(req)      -&gt; S</text>
+    <text x="292" y="118" class="inv">evolve(S,fact) -&gt; S</text>
+    <text x="292" y="140" class="inv">decide(ask(S)) -&gt; Decision</text>
+    <text x="292" y="164" class="a">LLM · rule · script · saga</text>
+
+    <path d="M532 98 L592 98" class="lna"/>
+    <polygon points="592,98 583,93 583,103" fill="#ff3b1f"/>
+    <text x="538" y="88" class="a">decide</text>
+
+    <rect x="596" y="22" width="276" height="154" class="box"/>
+    <text x="612" y="46" class="h">ROKE KERNEL</text>
+    <text x="612" y="64" class="m">enforced guarantees</text>
+    <text x="612" y="90">· intent before side effect</text>
+    <text x="612" y="110">· scopes &amp; hard bounds</text>
+    <text x="612" y="130">· approval &amp; guard gates</text>
+    <text x="612" y="150">· bounded stream + feed</text>
+    <text x="612" y="168" class="m">sqlite · postgres · custom</text>
+
+    <path d="M734 176 L734 202 L111 202 L111 178" class="ln dash"/>
+    <polygon points="111,178 106,187 116,187" fill="#111"/>
+    <text x="302" y="196" class="m">outcomes append once -&gt; next fold, recovery, fork, projections</text>
+  </svg>
+
+  <p>A language model is one kind of model, built around text. Other models map state to a decision the same way: a rule engine, a state machine, a classifier, or a sandboxed script. Because the log records structured JSON facts instead of chat messages, any of them runs on the same loop, bounds, and recovery path:</p>
+
+  <div class="three">
+    <div class="panel">
+      <span class="tag">Chat LLM</span>
+      <h3><code>chatModel</code></h3>
+      <p>Folds spine entries into a windowed message list and asks the LLM for tool calls or a reply. Compaction and retrieved context read from the log without rewriting stored history.</p>
+      <div class="foot">Ships in <code>roke/chat</code></div>
+    </div>
+    <div class="panel">
+      <span class="tag">Rule / workflow</span>
+      <h3><code>triageModel</code></h3>
+      <p>Folds sensor readings into <code>{ reading, paged }</code> and returns <code>page_oncall</code> when a threshold trips. Runs with no LLM under the same audit log, approval gates, and crash recovery.</p>
+      <div class="foot"><code>examples/process-model</code></div>
+    </div>
+    <div class="panel">
+      <span class="tag">Durable script</span>
+      <h3><code>codeModeModel</code></h3>
+      <p>Folds recorded tool answers in call order, replays a sandboxed JS script from the top, and returns the next <code>await tools.*</code> batch (including <code>Promise.all</code>) as one decision.</p>
+      <div class="foot"><code>examples/code-mode</code></div>
+    </div>
+  </div>
+
+  <p style="margin-top: 16px;">Because <code>asExecutable()</code> turns any harness into an action, a single system can mix a chat coordinator, a sandboxed Code Mode runner, a deterministic policy check, and a payment workflow inside one session log, under one scope tree and one set of bounds.</p>
+
+  <hr>
+
+  <p class="kicker">Guarantees</p>
+  <h2>Durability, fencing, and bounds come from the kernel.</h2>
+  <p>Because live state is derived from recorded facts, crash recovery, session forking, and replay all run the same fold. Every harness built on Roke inherits these mechanisms:</p>
+
+  <div class="mechanism">
+    <div class="mechanism-row">
+      <div class="what">Intent before side effects</div>
+      <p>Before running any action without <code>idempotent: true</code>, Roke flushes an <code>action-intent</code> record. If <code>SIGKILL</code> terminates the worker mid-call, recovery refuses to guess and returns <code>outcomeUnknown</code> so the decider can verify or reconcile instead of double-charging. Actions marked <code>idempotent: true</code> re-run safely.</p>
+    </div>
+    <div class="mechanism-row">
+      <div class="what">Epoch fencing across workers</div>
+      <p>Each session claim advances a monotonic epoch. When a session moves to another worker, any stale writer attempting to append fails with <code>SESSION_FENCED</code> and writes nothing. Local SQLite slots keep single-node turns in the microsecond range; a shared Postgres <code>RecordStore</code> with leases scales across a container fleet.</p>
+    </div>
+    <div class="mechanism-row">
+      <div class="what">Bounded scopes</div>
+      <p>Every execution runs inside a scope tree with finite limits on time, iterations, tokens, and buffered data. Work that ignores cancellation is detached and recorded after its deadline so a stuck call cannot hang the worker. Child harnesses inherit bounds at least as tight as their parent.</p>
+    </div>
+    <div class="mechanism-row">
+      <div class="what">Composable branches in one log</div>
+      <p><code>asExecutable()</code> runs a child harness as a durable branch inside the parent's session log. Crash recovery reads completed branch outcomes from the log without re-running them, and deleting the parent cascades through its branches while leaving forks intact.</p>
+    </div>
+    <div class="mechanism-row">
+      <div class="what">Resumable pauses</div>
+      <p>A turn can suspend before an action (<code>immediate</code> approvals with allow, deny, edit, or respond), after handing off external work (<code>defer</code>), or mid-execution with saved state (<code>reenter</code>). The worker drops the session from memory while paused, and a later resume claims the pause atomically.</p>
+    </div>
+    <div class="mechanism-row">
+      <div class="what">Change-feed projections</div>
+      <p>The hot turn path reads and writes locally. Long-term memory, search indices, and billing ledgers tail the durable change feed from a cursor asynchronously and resume from that cursor after a restart.</p>
+    </div>
+  </div>
+
+  <hr class="dots">
+
+  <p class="kicker">Architectures</p>
+  <h2>One kernel runs agents, workflows, and hybrids.</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>System</th>
+        <th>How it runs on Roke</th>
+        <th>Runnable example</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Multi-user chat backend</td>
+        <td>SSE streaming over <code>roke/host</code>, in-process replay ring for reconnects, idempotent <code>requestId</code> admission, mid-turn steering, forking, and <code>maxAttempts</code> poison-pill caps.</td>
+        <td><code>one-log-host</code> · <code>simple-server</code></td>
+      </tr>
+      <tr>
+        <td>Durable Code Mode</td>
+        <td>Parent LLM emits one JS snippet through <code>asExecutable</code>; <code>Promise.all</code> batches into parallel Roke actions; <code>SIGKILL</code> recovery replays finished calls from the spine with no separate journal.</td>
+        <td><code>examples/code-mode</code></td>
+      </tr>
+      <tr>
+        <td>Sagas &amp; high-stakes side effects</td>
+        <td>Approval gates with argument editing, intent-before-effect, and <code>(sessionId, actionId)</code> idempotency-key reconciliation across crashes.</td>
+        <td><code>tool-reconciliation</code> · <code>action-policy</code></td>
+      </tr>
+      <tr>
+        <td>Non-LLM workflows &amp; hybrids</td>
+        <td>Deterministic rules, remediation pipelines, and LLM harnesses composed in one execution tree, sharing one audit log, one scope hierarchy, and one failure model.</td>
+        <td><code>process-model</code> · <code>recipes</code></td>
+      </tr>
+      <tr>
+        <td>Multi-worker scale-out</td>
+        <td>No acknowledged turns lost across rolling restarts and <code>kill -9</code> over shared Postgres with leases or routed SQLite slots.</td>
+        <td><code>examples/scale-out</code></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr class="dots">
+
+  <p class="kicker">Boundaries</p>
+  <h2>Contracts you implement, verified by conformance suites.</h2>
+  <p>Roke ships no provider SDKs, prompt templates, bundled tools, or authorization layer. You supply your model adapter, tools, compaction strategy, and storage backend, then verify custom implementations against the shipped conformance suites: <code>modelConformance</code>, <code>recordStoreConformance</code>, and <code>hostConformance</code>.</p>
+
+  <div class="callout">
+    <span class="tag">Run offline</span>
+    Run <code>bun run example</code> to list and run the offline examples: <code>one-log-host</code>, <code>tool-reconciliation</code>, <code>code-mode</code>, <code>recipes</code>, and <code>scale-out</code>.
+  </div>
+
+  <footer>
+    <span>Roke · Apache-2.0 · Durable Decision-Action Kernel</span>
+    <span><a href="index.html">Overview</a> · <a href="usage.html">Usage</a></span>
+  </footer>
+
+</div>
+</body>
+</html>

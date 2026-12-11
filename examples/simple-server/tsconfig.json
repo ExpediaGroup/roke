@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": [
+      "bun"
+    ],
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "paths": {
+      "roke": [
+        "../../packages/roke/src/index.ts"
+      ],
+      "roke/host": [
+        "../../packages/roke/src/host/index.ts"
+      ]
+    }
+  },
+  "include": [
+    "src"
+  ]
+}

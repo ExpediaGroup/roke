@@ -1,0 +1,98 @@
+{
+  "name": "roke",
+  "version": "0.1.0",
+  "description": "The durable execution kernel for decision loops that outlive their workers: an LLM agent, a rule engine, a controller.",
+  "license": "Apache-2.0",
+  "author": "Expedia Group <oss@expediagroup.com>",
+  "homepage": "https://github.com/ExpediaGroup/roke#readme",
+  "bugs": { "url": "https://github.com/ExpediaGroup/roke/issues" },
+  "repository": { "type": "git", "url": "git+https://github.com/ExpediaGroup/roke.git", "directory": "packages/roke" },
+  "keywords": [
+    "agents",
+    "ai",
+    "durable-execution",
+    "event-sourcing",
+    "kernel",
+    "llm",
+    "runtime",
+    "sqlite",
+    "typescript"
+  ],
+  "engines": { "bun": ">=1.2", "node": ">=24" },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "LICENSE", "README.md", "AGENTS.md"],
+  "publishConfig": { "access": "public" },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "localdev": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "localdev": "./src/core/index.ts",
+      "types": "./dist/core/index.d.ts",
+      "import": "./dist/core/index.js"
+    },
+    "./runtime": {
+      "localdev": "./src/runtime/index.ts",
+      "types": "./dist/runtime/index.d.ts",
+      "import": "./dist/runtime/index.js"
+    },
+    "./loop": {
+      "localdev": "./src/loop/index.ts",
+      "types": "./dist/loop/index.d.ts",
+      "import": "./dist/loop/index.js"
+    },
+    "./session": {
+      "localdev": "./src/session/index.ts",
+      "types": "./dist/session/index.d.ts",
+      "import": "./dist/session/index.js"
+    },
+    "./session/conformance": {
+      "localdev": "./src/session/record-store.conformance.ts",
+      "types": "./dist/session/record-store.conformance.d.ts",
+      "import": "./dist/session/record-store.conformance.js"
+    },
+    "./chat": {
+      "localdev": "./src/chat/index.ts",
+      "types": "./dist/chat/index.d.ts",
+      "import": "./dist/chat/index.js"
+    },
+    "./loop/conformance": {
+      "localdev": "./src/loop/model.conformance.ts",
+      "types": "./dist/loop/model.conformance.d.ts",
+      "import": "./dist/loop/model.conformance.js"
+    },
+    "./harness": {
+      "localdev": "./src/harness/index.ts",
+      "types": "./dist/harness/index.d.ts",
+      "import": "./dist/harness/index.js"
+    },
+    "./host": {
+      "localdev": "./src/host/index.ts",
+      "types": "./dist/host/index.d.ts",
+      "import": "./dist/host/index.js"
+    },
+    "./host/conformance": {
+      "localdev": "./src/host/host.conformance.ts",
+      "types": "./dist/host/host.conformance.d.ts",
+      "import": "./dist/host/host.conformance.js"
+    }
+  },
+  "scripts": {
+    "build": "bun run ../../scripts/build.ts .",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json",
+    "test": "bun test --parallel --path-ignore-patterns='**/*.perf.test.ts' --timings=.test-timings.json",
+    "test:perf": "bun test perf.test"
+  },
+  "dependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  }
+}

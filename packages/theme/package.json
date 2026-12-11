@@ -1,0 +1,7 @@
+{
+  "name": "roke-theme",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The shared paper-and-ink theme for every HTML surface in the repo: theme.css and theme.js, served or linked as plain files",
+  "files": ["theme.css", "theme.js", "README.md"]
+}

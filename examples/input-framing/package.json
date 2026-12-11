@@ -1,0 +1,21 @@
+{
+  "name": "input-framing",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "roke": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "compaction-strategies": "workspace:*",
+    "shared": "workspace:*",
+    "typescript": "^5.7.0",
+    "zod": "^4.0.0"
+  },
+  "description": "Advisory input framing built on roke's public seams: a prompt section naming outside content, randomized delimiters on hook-injected text and compaction synopses, and the display projection that removes them"
+}

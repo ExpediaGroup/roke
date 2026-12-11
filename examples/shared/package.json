@@ -1,0 +1,23 @@
+{
+  "name": "shared",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./measure": "./src/measure.ts",
+    "./process": "./src/process.ts",
+    "./scripted": "./src/scripted.ts",
+    "./turn": "./src/turn.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "roke": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "Helpers more than one example uses, one entry point per capability so an example loads only what it imports: chat-generator processes, scripted-model pieces, draining a turn for its result, and bench measurement; no outside dependency"
+}

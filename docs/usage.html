@@ -1,0 +1,1391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROKE · Usage</title>
+<style>
+  /* GitHub Pages publishes docs/ only, so this page carries the shared theme rules it uses. */
+  @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;700&family=Press+Start+2P&display=swap');
+  :root {
+    --paper: #f4f1ea;
+    --ink: #111;
+    --accent: #ff3b1f;
+    --dim: #9a9a9a;
+    --rule: 3px solid var(--ink);
+    --rule-dots: 3px dotted var(--ink);
+    --hair: 1px solid var(--ink);
+    --hair-dots: 1px dotted var(--ink);
+    --mono: 'IBM Plex Mono', 'Courier New', monospace;
+    --head: 'Archivo Black', Impact, 'Arial Black', sans-serif;
+    --pixel: 'Press Start 2P', monospace;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--paper); scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 16px; line-height: 1.5; }
+  a { color: var(--ink); }
+  a:hover { color: var(--accent); }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-family: var(--head); letter-spacing: -.03em; font-size: clamp(72px, 18vw, 200px); line-height: .85; margin: 28px 0 10px; }
+  h2 { font-family: var(--head); font-size: clamp(26px, 4vw, 40px); line-height: 1; margin: 0 0 16px; letter-spacing: -.01em; }
+  h3 { font-family: var(--head); font-size: 17px; line-height: 1.15; margin: 0 0 6px; }
+  hr { border: 0; border-top: var(--rule); margin: 36px 0; }
+  hr.dots { border-top: var(--rule-dots); }
+  p { max-width: 68ch; margin: 0 0 14px; }
+  code { font-family: var(--mono); }
+  pre { background: var(--ink); color: var(--paper); padding: 16px 18px; font-size: 14px; line-height: 1.45; overflow-x: auto; margin: 0; border: var(--rule); white-space: pre-wrap; word-break: break-word; }
+  pre .c { color: #9a9a9a; }
+  pre .a { color: #ffb3a7; }
+
+  /* Masthead, jump strip, footer */
+  .masthead { border-top: var(--rule); border-bottom: var(--rule); padding: 8px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .masthead a, footer a { text-decoration: none; border-bottom: 1px solid var(--ink); }
+  .masthead a:hover, footer a:hover { border-bottom-color: var(--accent); }
+  .jump { border-bottom: var(--hair-dots); padding: 8px 0; display: flex; gap: 8px 18px; flex-wrap: wrap; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .jump a { text-decoration: none; }
+  footer { border-top: var(--rule); margin-top: 48px; padding-top: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  /* Hero & section figures: identical to index.html */
+  .deck { font-family: var(--head); font-size: clamp(20px, 3.2vw, 30px); line-height: 1.1; margin: 0 0 20px; max-width: 30ch; }
+  .lede { font-size: 17px; max-width: 64ch; margin: 0 0 16px; }
+  .hero { display: grid; grid-template-columns: 1fr 240px; gap: 28px; align-items: end; }
+  .hero canvas { width: 100%; max-width: 240px; height: auto; border: var(--rule); background: var(--paper); }
+  canvas.px { image-rendering: pixelated; display: block; }
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 10px; }
+  .kicker::before { content: '§ '; }
+  .fig { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; margin: 0 0 10px; }
+  .fig canvas { width: 64px; height: 64px; }
+  .fig .kicker { margin: 0; }
+
+  /* Shared grids, tables, notes, status, lists */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .two > div { min-width: 0; }
+  .six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .six div { border: var(--rule); padding: 10px 12px; font-family: var(--head); font-size: 16px; }
+  .six div small { display: block; font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--dim); margin-top: 4px; line-height: 1.4; }
+  .caption { font-size: 13px; margin: 8px 0 0; color: var(--dim); }
+  .note { border-top: var(--hair); padding-top: 8px; margin: 12px 0 0; max-width: 72ch; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: var(--hair); vertical-align: top; }
+  th { font-weight: 700; border-bottom: var(--rule); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  td.n { font-family: var(--head); font-size: 22px; white-space: nowrap; width: 1%; }
+  td.n.hot { color: var(--accent); }
+
+  .status { border-bottom: var(--hair-dots); padding: 6px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; align-items: center; }
+  .status .live::before { content: '● '; color: var(--accent); }
+  .status .dead::before { content: '✕ '; color: var(--accent); }
+
+  .events { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13.5px; }
+  .events li { padding: 2px 0; }
+  .events li::before { content: '[>] '; color: var(--accent); }
+  .events li.done::before { content: '[x] '; color: var(--ink); }
+  .events li.failed::before { content: '[!] '; }
+  .events li.failed { color: var(--accent); }
+
+  .quest { margin: 8px 0 0; padding-left: 0; list-style: none; font-size: 15px; }
+  .quest li { padding: 8px 0; border-bottom: var(--hair-dots); cursor: pointer; user-select: none; }
+  .quest li:hover { color: var(--accent); }
+  .quest li::before { content: '[ ] '; font-weight: 700; }
+  .quest li.done::before { content: '[x] '; color: var(--ink); }
+  .quest li.done { text-decoration: line-through; color: var(--dim); }
+
+  /* Controls: ruled, square, mono */
+  button { font-family: var(--mono); font-size: 13px; color: var(--paper); background: var(--ink); border: var(--rule); border-radius: 0; padding: 7px 14px; margin: 0; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; cursor: pointer; }
+  button.ghost { background: var(--paper); color: var(--ink); }
+  button.hot { background: var(--accent); color: var(--paper); border-color: var(--ink); }
+  button.sm { font-size: 11px; padding: 4px 10px; border-width: 2px; }
+  button:hover:not(:disabled) { color: var(--accent); }
+  button.hot:hover:not(:disabled) { background: var(--ink); color: var(--accent); }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  button:focus-visible { outline: var(--rule-dots); outline-offset: 2px; }
+
+  /* SVG primitives: identical to index.html + interactive states */
+  svg { display: block; width: 100%; height: auto; max-width: 100%; }
+  svg text { font-family: var(--mono); font-size: 12px; fill: var(--ink); user-select: none; }
+  svg text.h { font-family: var(--head); font-size: 14px; }
+  svg text.m { fill: var(--dim); font-size: 11px; }
+  svg text.a { fill: var(--accent); }
+  .box { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+  .boxa { fill: var(--ink); stroke: var(--ink); stroke-width: 2.5; }
+  .boxa + text, text.inv { fill: var(--paper); }
+  .ln { stroke: var(--ink); stroke-width: 2; fill: none; }
+  .lna { stroke: var(--accent); stroke-width: 2; fill: none; }
+  .dash { stroke-dasharray: 5 5; }
+
+  .node { cursor: pointer; }
+  .node:hover rect { stroke: var(--accent); stroke-width: 3; }
+  .node.selected rect { fill: var(--ink); stroke: var(--ink); }
+  .node.selected text { fill: var(--paper); }
+  .node.selected text.m { fill: var(--dim); }
+  .node.selected text.a { fill: #ffb3a7; }
+
+  /* Interactive panels, toggles & ink prompt blocks */
+  .panel { border: var(--rule); padding: 16px 18px; background: var(--paper); }
+  .kv { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); margin: 0 0 6px; }
+  .opt-row { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: var(--hair-dots); }
+  .opt-row:last-of-type { border-bottom: 0; }
+  .opt-title { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-family: var(--mono); font-size: 12.5px; padding: 4px 10px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 400; cursor: pointer; }
+  .chip.on { background: var(--ink); color: var(--paper); font-weight: 700; }
+  .chip.on:hover { color: var(--accent); }
+  .preset-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .link-btn { background: none; border: 0; padding: 0 2px; color: var(--ink); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 400; border-bottom: 1px dotted var(--ink); }
+  .link-btn.on { font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--accent); }
+
+  .ink-block { margin-top: 14px; border: var(--rule); background: var(--ink); color: var(--paper); }
+  .ink-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid #333; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); }
+  .ink-bar button { border: 1px solid var(--paper); background: var(--ink); color: var(--paper); padding: 2px 10px; font-size: 11px; }
+  .ink-bar button:hover { border-color: var(--accent); color: var(--accent); }
+  .ink-block pre { border: 0; padding: 14px 16px; }
+
+  .syms { display: flex; flex-wrap: wrap; gap: 6px; }
+  .syms code { border: var(--hair); padding: 2px 6px; font-size: 13px; }
+
+  /* Simulator record tape */
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+  .tape { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; min-height: 60px; align-items: stretch; }
+  .rec { border: 2.5px solid var(--ink); padding: 6px 10px; min-width: 112px; background: var(--paper); }
+  .rec.solid { background: var(--ink); color: var(--paper); }
+  .rec.solid .r-seq { color: var(--dim); }
+  .rec.cut { border-color: var(--accent); border-style: dashed; color: var(--accent); }
+  .rec.alert { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+  .rec.alert .r-seq { color: var(--paper); }
+  .r-seq { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .r-kind { font-family: var(--head); font-size: 13px; line-height: 1.2; margin-top: 2px; }
+  .r-sub { font-size: 11px; margin-top: 2px; }
+
+  /* Hook stages */
+  .pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .stage { border: 2px solid var(--ink); padding: 9px 10px; background: var(--paper); color: var(--ink); text-align: left; text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .stage.active { background: var(--ink); color: var(--paper); }
+  .stage.active .st-num { color: #ffb3a7; }
+  .stage.active .st-sub { color: var(--dim); }
+  .st-num { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); }
+  .st-name { font-family: var(--head); font-size: 13px; margin: 3px 0; word-break: break-word; }
+  .st-sub { font-size: 11.5px; color: var(--dim); line-height: 1.3; }
+
+  /* Pattern cards */
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; }
+  .card { border: var(--rule); padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+  .card.hidden { display: none; }
+  .card-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--dim); }
+  .card-surface { font-size: 12.5px; color: var(--dim); border-top: var(--hair-dots); padding-top: 6px; margin-top: 6px; }
+  .card-surface code { color: var(--ink); }
+  .card pre { font-size: 12.5px; padding: 12px 14px; }
+  .card-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; color: var(--dim); }
+  .card-foot b { color: var(--ink); }
+
+  @media (max-width: 720px) {
+    .hero { grid-template-columns: 1fr; }
+    .hero canvas { max-width: 160px; }
+    .two, .cards { grid-template-columns: 1fr; }
+    .six { grid-template-columns: 1fr 1fr; }
+    .pipe { grid-template-columns: 1fr 1fr; }
+    .opt-row { grid-template-columns: 1fr; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <span>Roke · durable execution for agentic systems</span>
+    <span>No. 1 · Usage</span>
+    <span><a href="index.html">Overview</a> · <a href="concept.html">Concept</a></span>
+  </div>
+
+  <nav class="jump" aria-label="Page sections">
+    <a href="#workflow">How to work</a>
+    <a href="#shape">Modules</a>
+    <a href="#loop">Loop &amp; recovery</a>
+    <a href="#hooks">Hooks &amp; gates</a>
+    <a href="#patterns">Prompts</a>
+    <a href="#verify">Conformance</a>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <h1>ROKE</h1>
+      <p class="deck">You name the shape; your agent writes the code.</p>
+    </div>
+    <canvas id="isle" class="px" width="48" height="48" role="img" aria-label="A one-bit island with a grove at its center and a small boat offshore"></canvas>
+  </div>
+  <p class="lede">The installed package puts <code>AGENTS.md</code>, a typechecked <code>README.md</code>, and three conformance suites in <code>node_modules/roke</code>. Point your coding agent at them, name the contracts and hooks you want, and let the suites check what it wrote.</p>
+
+  <hr>
+
+  <!-- ===================================================================== -->
+  <!-- § HOW TO WORK WITH AN AGENT + PROMPT COMPOSER                         -->
+  <!-- ===================================================================== -->
+  <section id="workflow">
+    <div class="fig"><canvas id="g-scroll" class="px" width="16" height="16" role="img" aria-label="a scroll"></canvas><p class="kicker">How to work</p></div>
+    <h2>Point the agent, name the shape, run the suite.</h2>
+    <p>Each session, action, and crash boundary has a contract in the package. Give a coding agent three things: where to read first, which contracts to wire, and which conformance suite must pass.</p>
+
+    <div class="two" style="margin: 18px 0 24px;">
+      <div>
+        <svg viewBox="0 0 440 210" role="img" aria-label="Workflow from human choice to coding agent to conformance suite">
+          <text x="0" y="14" class="m">the division of labor</text>
+          <rect x="6" y="28" width="126" height="54" class="box"/>
+          <text x="16" y="48" class="h">you</text>
+          <text x="16" y="66" class="m">name the shape</text>
+
+          <path d="M132 55 H156" class="ln"/>
+          <rect x="156" y="28" width="136" height="54" class="boxa"/>
+          <text x="168" y="48" class="h inv">coding agent</text>
+          <text x="168" y="66" class="inv" style="font-size:11px; opacity:.75;">writes the wiring</text>
+
+          <path d="M292 55 H316" class="ln"/>
+          <rect x="316" y="28" width="118" height="54" class="box"/>
+          <text x="326" y="48" class="h">conformance</text>
+          <text x="326" y="66" class="m">checks the work</text>
+
+          <path d="M224 136 V82" class="lna"/>
+          <rect x="76" y="136" width="296" height="56" class="box dash"/>
+          <text x="90" y="158">node_modules/roke/AGENTS.md</text>
+          <text x="90" y="176" class="m">+ README.md · every ts block typechecked</text>
+          <text x="232" y="116" class="a">reads first</text>
+        </svg>
+      </div>
+      <div class="six" style="grid-template-columns: 1fr;">
+        <div>read<small>the agent starts at <code>node_modules/roke/AGENTS.md</code> and its typechecked <code>README.md</code></small></div>
+        <div>choose<small>you name the model, the host or harness, the store, and the hooks</small></div>
+        <div>prove<small><code>modelConformance</code>, <code>recordStoreConformance</code>, and <code>hostConformance</code> grade the code</small></div>
+      </div>
+    </div>
+
+    <div class="panel" aria-label="Interactive prompt composer">
+      <div class="status" style="margin-bottom: 8px;">
+        <span class="live" id="composer-summary">prompt composer · 5 choices active</span>
+        <span class="preset-bar">
+          preset:
+          <button type="button" class="link-btn on" data-preset="server">chat server</button>·
+          <button type="button" class="link-btn" data-preset="cli">local cli</button>·
+          <button type="button" class="link-btn" data-preset="rules">rule worker</button>·
+          <button type="button" class="link-btn" data-preset="postgres">postgres cluster</button>
+        </span>
+      </div>
+
+      <div class="opt-row">
+        <span class="opt-title">decision maker</span>
+        <div class="chips" data-group="model" data-mode="single">
+          <button type="button" class="chip on" data-val="chat">chatModel (LLM)</button>
+          <button type="button" class="chip" data-val="rule">asModel (rules / state)</button>
+          <button type="button" class="chip" data-val="subagent">harness.asExecutable (delegates)</button>
+        </div>
+      </div>
+
+      <div class="opt-row">
+        <span class="opt-title">surface</span>
+        <div class="chips" data-group="surface" data-mode="single">
+          <button type="button" class="chip on" data-val="host">createHost (multi-session)</button>
+          <button type="button" class="chip" data-val="harness">openHarness (single scope)</button>
+          <button type="button" class="chip" data-val="primitives">roke/loop (primitives only)</button>
+        </div>
+      </div>
+
+      <div class="opt-row">
+        <span class="opt-title">store</span>
+        <div class="chips" data-group="store" data-mode="single">
+          <button type="button" class="chip on" data-val="sqlite">sqliteStore (local WAL)</button>
+          <button type="button" class="chip" data-val="memory">memoryStore (ephemeral)</button>
+          <button type="button" class="chip" data-val="custom">custom RecordStore</button>
+        </div>
+      </div>
+
+      <div class="opt-row">
+        <span class="opt-title">policies</span>
+        <div class="chips" data-group="extras" data-mode="multi">
+          <button type="button" class="chip on" data-val="approval">approval gate</button>
+          <button type="button" class="chip" data-val="window">window + compaction</button>
+          <button type="button" class="chip" data-val="reconcile">idempotent executables</button>
+          <button type="button" class="chip" data-val="projection">change-feed projection</button>
+          <button type="button" class="chip on" data-val="auth">transport ownerOf auth</button>
+        </div>
+      </div>
+
+      <div class="ink-block">
+        <div class="ink-bar">
+          <span>paste into claude code / cursor / codex</span>
+          <button type="button" id="copy-built">copy prompt</button>
+        </div>
+        <pre id="built-prompt"></pre>
+      </div>
+    </div>
+  </section>
+
+  <hr class="dots">
+
+  <!-- ===================================================================== -->
+  <!-- § SHAPE: SEVEN MODULES & CONFORMANCE                                  -->
+  <!-- ===================================================================== -->
+  <section id="shape">
+    <div class="fig"><canvas id="g-tower" class="px" width="16" height="16" role="img" aria-label="a tower with a door"></canvas><p class="kicker">Architecture</p></div>
+    <h2>Seven modules, one direction.</h2>
+    <p>Each module is its own entry point. The primitives (<code>core</code>, <code>runtime</code>, <code>loop</code>) import no storage and name no vendor; the compositions assemble them from above.</p>
+
+    <svg viewBox="0 0 920 264" role="img" aria-label="Interactive map of Roke's seven modules and three conformance suites">
+      <text x="6" y="15" class="m">conformance suites · bun:test or node:test</text>
+      <text x="6" y="100" class="m">compositions · storage, lifecycle, multi-session</text>
+      <text x="6" y="196" class="m">primitives · storage-free</text>
+
+      <g class="node" data-mod="conformance" tabindex="0" role="button" aria-label="Inspect conformance suites">
+        <rect x="6" y="24" width="908" height="44" class="box dash"/>
+        <text x="18" y="43" class="h">roke/loop/conformance · roke/session/conformance · roke/host/conformance</text>
+        <text x="18" y="59" class="m">modelConformance · recordStoreConformance · hostConformance</text>
+      </g>
+
+      <g class="node" data-mod="host" tabindex="0" role="button" aria-label="Inspect roke/host">
+        <rect x="6" y="108" width="215" height="62" class="box"/>
+        <text x="18" y="130" class="h">roke/host</text>
+        <text x="18" y="146" class="m">mailboxes · fan-out · replay</text>
+        <text x="18" y="161" class="a">createHost · foldRequestView</text>
+      </g>
+
+      <g class="node" data-mod="harness" tabindex="0" role="button" aria-label="Inspect roke/harness">
+        <rect x="237" y="108" width="215" height="62" class="box"/>
+        <text x="249" y="130" class="h">roke/harness</text>
+        <text x="249" y="146" class="m">scope · extensions · branches</text>
+        <text x="249" y="161" class="a">openHarness · asExecutable</text>
+      </g>
+
+      <g class="node" data-mod="session" tabindex="0" role="button" aria-label="Inspect roke/session">
+        <rect x="468" y="108" width="215" height="62" class="box"/>
+        <text x="480" y="130" class="h">roke/session</text>
+        <text x="480" y="146" class="m">SessionLog · slots · images</text>
+        <text x="480" y="161" class="a">sqliteStore · memoryStore</text>
+      </g>
+
+      <g class="node" data-mod="chat" tabindex="0" role="button" aria-label="Inspect roke/chat">
+        <rect x="699" y="108" width="215" height="62" class="box"/>
+        <text x="711" y="130" class="h">roke/chat</text>
+        <text x="711" y="146" class="m">transcript · window · compact</text>
+        <text x="711" y="161" class="a">chatModel · systemPrompt</text>
+      </g>
+
+      <g class="node selected" data-mod="loop" tabindex="0" role="button" aria-label="Inspect roke/loop">
+        <rect x="6" y="204" width="292" height="54" class="box"/>
+        <text x="18" y="226" class="h">roke/loop</text>
+        <text x="18" y="244" class="m">asModel · foldModelState · hooks · guards</text>
+      </g>
+
+      <g class="node" data-mod="runtime" tabindex="0" role="button" aria-label="Inspect roke/runtime">
+        <rect x="314" y="204" width="292" height="54" class="box"/>
+        <text x="326" y="226" class="h">roke/runtime</text>
+        <text x="326" y="244" class="m">streams · bounds · suspension · session fold</text>
+      </g>
+
+      <g class="node" data-mod="core" tabindex="0" role="button" aria-label="Inspect roke/core">
+        <rect x="622" y="204" width="292" height="54" class="box"/>
+        <text x="634" y="226" class="h">roke/core</text>
+        <text x="634" y="244" class="m">Model · Executable · SpineEntry · RecordStore</text>
+      </g>
+
+      <path d="M113 170 V186 H152 V204 M344 170 V186 H152 M344 186 H460 V204 M575 170 V186 H460 M575 186 H768 V204 M806 170 V186 H152" class="ln" opacity=".3"/>
+    </svg>
+
+    <div class="panel" id="mod-inspector" style="margin-top: 14px;" aria-live="polite"></div>
+    <p class="note">The package root (<code>roke</code>) re-exports every module except <code>roke/host</code>. Imports stay at the root or a module's entry point, never inside a module.</p>
+  </section>
+
+  <hr class="dots">
+
+  <!-- ===================================================================== -->
+  <!-- § THE MODEL & CRASH SIMULATOR                                         -->
+  <!-- ===================================================================== -->
+  <section id="loop">
+    <div class="fig"><canvas id="g-tape" class="px" width="16" height="16" role="img" aria-label="a tape reel"></canvas><p class="kicker">The loop &amp; durability</p></div>
+    <h2>A model decides; the loop records and recovers.</h2>
+    <p>A <code>Model</code> holds no state in memory and runs no executables: it defines <code>init(request)</code>, <code>evolve(state, entry)</code>, and <code>decide(ask)</code>. The loop folds the spine into <code>state</code>, commits an <code>action-intent</code> record before a non-idempotent call, and recovers from the log when a worker dies.</p>
+
+    <svg viewBox="0 0 920 112" role="img" aria-label="Model init, evolve, decide interacting with the kernel loop" style="margin: 14px 0 18px;">
+      <rect x="6" y="12" width="270" height="88" class="box"/>
+      <text x="18" y="34" class="h">your Model&lt;D, S&gt;</text>
+      <text x="18" y="54">init(request)     → S</text>
+      <text x="18" y="71">evolve(S, entry)  → S</text>
+      <text x="18" y="88">decide(ask)       → Decision</text>
+
+      <path d="M276 42 H346" class="ln"/>
+      <text x="286" y="35" class="m">ask(S)</text>
+      <path d="M346 72 H276" class="lna"/>
+      <text x="283" y="88" class="a">act | finish</text>
+
+      <rect x="346" y="12" width="568" height="88" class="box"/>
+      <text x="360" y="34" class="h">the kernel loop</text>
+      <text x="360" y="54">folds spine → calls decide → flushes action-intent → runs actions → commits</text>
+      <text x="360" y="73" class="m">enforces Bounds · runs hooks &amp; guards · emits one stream ending in one result</text>
+      <text x="360" y="90" class="m">chatModel is the default Model, whose state S is the transcript</text>
+    </svg>
+
+    <div class="panel">
+      <div class="status">
+        <span id="sim-worker" class="live">worker 1 · alive · epoch 1</span>
+        <span id="sim-step-label">step 0 / 5 · idle</span>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="sim-next">Step</button>
+        <button type="button" id="sim-kill" class="hot">Kill -9 mid-action</button>
+        <button type="button" id="sim-recover" class="ghost" disabled>Recover on worker 2</button>
+        <button type="button" id="sim-reset" class="ghost">Reset</button>
+        <span style="margin-left:auto; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="kv" style="margin:0;">executable contract:</span>
+          <button type="button" id="mode-unsafe" class="chip on">default (non-idempotent)</button>
+          <button type="button" id="mode-safe" class="chip">idempotent: true</button>
+        </span>
+      </div>
+
+      <p class="kv">session log · ordered facts on disk</p>
+      <div class="tape" id="sim-tape" aria-live="polite"></div>
+
+      <div class="two" style="border-top: var(--hair); padding-top: 12px; gap: 20px;">
+        <div>
+          <p class="kv">what the loop &amp; fold do</p>
+          <p id="sim-explain" style="margin:0; font-size:14px;"></p>
+        </div>
+        <div>
+          <p class="kv">stream events (axiom 2)</p>
+          <ul class="events" id="sim-events"></ul>
+        </div>
+      </div>
+    </div>
+
+    <p class="note">Toggle between <code>default</code> and <code>idempotent: true</code> after recovery to compare both rules: an open intent surfaces <code>ACTION_OUTCOME_UNKNOWN</code> to the model unless the executable opts into reconciling prior work by <code>(ctx.sessionId, ctx.actionId)</code>.</p>
+  </section>
+
+  <hr class="dots">
+
+  <!-- ===================================================================== -->
+  <!-- § EXTENDING THE LOOP: HOOKS & GATES                                   -->
+  <!-- ===================================================================== -->
+  <section id="hooks">
+    <div class="fig"><canvas id="g-gate" class="px" width="16" height="16" role="img" aria-label="a gate"></canvas><p class="kicker">Extending the loop</p></div>
+    <h2>Policy sits at the loop's boundaries.</h2>
+    <p>Prompt framing, executable visibility, human approval, redaction, tracing, and spend caps attach through hooks and guards on <code>on</code>, outside the kernel. Select a boundary in the turn to read its contract and agent prompt.</p>
+
+    <svg viewBox="0 0 920 68" role="img" aria-label="Turn execution timeline showing where hooks sit" style="margin-top: 10px;">
+      <path d="M16 34 H904" class="ln"/>
+      <g id="timeline-dots">
+        <rect x="14" y="20" width="96" height="28" class="box" data-tl="0"/><text x="24" y="38">1·select</text>
+        <rect x="124" y="20" width="96" height="28" class="box" data-tl="1"/><text x="134" y="38">2·inject</text>
+        <rect x="234" y="20" width="106" height="28" class="box" data-tl="2"/><text x="244" y="38">3·wrap ask</text>
+        <rect x="354" y="20" width="96" height="28" class="box" data-tl="3"/><text x="364" y="38">4·gate</text>
+        <rect x="464" y="20" width="110" height="28" class="box" data-tl="4"/><text x="474" y="38">5·wrap act</text>
+        <rect x="588" y="20" width="102" height="28" class="box" data-tl="5"/><text x="598" y="38">6·afterAct</text>
+        <rect x="704" y="20" width="92" height="28" class="box" data-tl="6"/><text x="716" y="38">7·guards</text>
+        <rect x="810" y="20" width="98" height="28" class="box" data-tl="7"/><text x="820" y="38">8·commit+</text>
+      </g>
+    </svg>
+
+    <div class="pipe" id="hook-pipe" role="tablist" aria-label="Hook points"></div>
+    <div class="panel" id="hook-inspector" aria-live="polite"></div>
+  </section>
+
+  <hr>
+
+  <!-- ===================================================================== -->
+  <!-- § ASK YOUR AGENT: PATTERN DECK                                        -->
+  <!-- ===================================================================== -->
+  <section id="patterns">
+    <div class="fig"><canvas id="g-boat" class="px" width="16" height="16" role="img" aria-label="a small boat under sail"></canvas><p class="kicker">Ask your agent</p></div>
+    <h2>Twelve tasks, phrased for an agent.</h2>
+    <p>Each card names the entry points, the contract rules, and the check that proves the implementation.</p>
+
+    <div class="controls" id="recipe-filters" role="group" aria-label="Filter patterns">
+      <button type="button" class="chip on" data-cat="all">all (12)</button>
+      <button type="button" class="chip" data-cat="models">models</button>
+      <button type="button" class="chip" data-cat="durability">durability</button>
+      <button type="button" class="chip" data-cat="gates">gates &amp; context</button>
+      <button type="button" class="chip" data-cat="host">host &amp; auth</button>
+      <button type="button" class="chip" data-cat="stores">stores &amp; feeds</button>
+    </div>
+
+    <div class="cards" id="recipe-deck"></div>
+  </section>
+
+  <hr>
+
+  <!-- ===================================================================== -->
+  <!-- § VERIFICATION & CONFORMANCE                                          -->
+  <!-- ===================================================================== -->
+  <section id="verify">
+    <div class="fig"><canvas id="g-bolt" class="px" width="16" height="16" role="img" aria-label="a lightning bolt"></canvas><p class="kicker">Verification</p></div>
+    <h2>Shipped suites prove custom code.</h2>
+    <p>Each contract you implement ships with a conformance suite built on <code>node:assert</code> that runs in any test runner (<code>bun:test</code>, <code>node:test</code>, <code>vitest</code>). Pass your runner's <code>describe</code> and <code>it</code>; passing proves epoch fencing, crash intents, and fold equivalence.</p>
+
+    <div class="two" style="margin-bottom: 24px;">
+      <div>
+        <table>
+          <tr><th>contract</th><th>suite</th></tr>
+          <tr><td><code>Model</code></td><td><code>modelConformance</code><br><span class="caption">roke/loop/conformance · live fold equals a spine rebuild</span></td></tr>
+          <tr><td><code>RecordStore</code></td><td><code>recordStoreConformance</code><br><span class="caption">roke/session/conformance · epochs, write conflicts, crash intents</span></td></tr>
+          <tr><td><code>HostStore</code></td><td><code>hostConformance</code><br><span class="caption">roke/host/conformance · admissions, halts, replay, slot leases</span></td></tr>
+        </table>
+      </div>
+      <div>
+<pre>import { describe, it } from 'bun:test'; <span class="c">// or 'node:test'</span>
+import { recordStoreConformance } from 'roke/session/conformance';
+import type { RecordStore } from 'roke';
+
+declare function myStore(): RecordStore;
+
+recordStoreConformance(
+  { describe, it },
+  'my store',
+  () =&gt; myStore(),
+  { search: false },
+);</pre>
+      </div>
+    </div>
+
+    <div class="status">
+      <span>review checklist · before merging agent-written code</span>
+      <span id="check-count">0 / 6 checked</span>
+    </div>
+    <ul class="quest" id="review-checklist">
+      <li>Imports only <code>roke</code> or a module entry point (<code>roke/host</code>, <code>roke/loop</code>); never an internal path.</li>
+      <li>Checks <code>SessionLog.ownerOf(sessionId)</code> at the transport before <code>send</code>, <code>subscribe</code>, <code>stop</code>, <code>fork</code>, or <code>delete</code>.</li>
+      <li>Follows request state through <code>seedRequestView</code> and <code>foldRequestView</code> from <code>roke/host</code> rather than folding notices by hand.</li>
+      <li>Sets <code>idempotent: true</code> only on executables that check prior completion by <code>(ctx.sessionId, ctx.actionId)</code> before acting.</li>
+      <li>Keeps <code>Model.evolve</code> constant-time per entry: mutates in place or returns small state without copying the spine.</li>
+      <li>Reads projections from <code>store.changes(slot, { after, lineage })</code>, using <code>on.afterTurn</code> only as a wake-up.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>Roke · durable execution kernel</span>
+    <span><a href="index.html">Overview</a> · <a href="concept.html">Concept</a> · <a href="#workflow">Top</a></span>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  /* ---- 1. One-bit pixel figures (matching index.html) ---- */
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#111';
+  function paint(id, rows) {
+    const el = document.getElementById(id);
+    if (!el) { return; }
+    const ctx = el.getContext('2d');
+    ctx.fillStyle = ink;
+    rows.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        const ch = row[x];
+        if (ch === '#' || (ch === ':' && (x + y) % 2 === 0)) { ctx.fillRect(x, y, 1, 1); }
+      }
+    });
+  }
+
+  paint('isle', [
+    '................................................',
+    '................................................',
+    '..................::::::::......................',
+    '...............::::......::::...................',
+    '.............:::............:::.................',
+    '...........:::....######......:::...............',
+    '..........::....##########......::..............',
+    '.........::....####....####......::.............',
+    '........::....###..####..###......::............',
+    '........::...###..######..###......::...........',
+    '.......::....##..########..##.......::..........',
+    '.......::....##..########..##.......::..........',
+    '.......::....###..######..###.......::..........',
+    '........::....###..####..###.......::...........',
+    '........::.....####....####........::...........',
+    '.........::......########.........::............',
+    '.........::.......................::............',
+    '..........::......................::............',
+    '..........::....##########.......::.............',
+    '...........::...#........#......::..............',
+    '...........::...#.######.#.....::...............',
+    '............::..#.#....#.#....::................',
+    '............::..#.#.##.#.#...::.................',
+    '.............::.#.#....#.#..::..................',
+    '..............::##########.::...................',
+    '...............::.........::....................',
+    '................::::....::::....................',
+    '...................::::::.......................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '....................................#...........',
+    '....................................##..........',
+    '....................................###.........',
+    '....................................#...........',
+    '.................................#########......',
+    '..................................#######.......',
+    '...............:::::............................',
+    '...........::::.....:::::.......................',
+    '................................................',
+    '................................................',
+    '.........................:::::::................',
+    '......................:::.......:::.............',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+  ]);
+  paint('g-scroll', [
+    '................',
+    '..############..',
+    '.#............#.',
+    '.#.##########.#.',
+    '.#............#.',
+    '..#####.......#.',
+    '......#.######..',
+    '......#.#.......',
+    '......#.#.......',
+    '......#.######..',
+    '......#......#..',
+    '......#.####.#..',
+    '......#......#..',
+    '......########..',
+    '................',
+    '................',
+  ]);
+  paint('g-tape', [
+    '................',
+    '.####......####.',
+    '#....#....#....#',
+    '#.##.#....#.##.#',
+    '#....#....#....#',
+    '.####......####.',
+    '..#..........#..',
+    '..#..........#..',
+    '..############..',
+    '..#..#....#..#..',
+    '..#..#....#..#..',
+    '..############..',
+    '................',
+    '....########....',
+    '....#......#....',
+    '................',
+  ]);
+  paint('g-tower', [
+    '................',
+    '....#.#.#.#.....',
+    '....#######.....',
+    '....#.....#.....',
+    '....#.###.#.....',
+    '....#.#.#.#.....',
+    '....#.###.#.....',
+    '....#.....#.....',
+    '..###########...',
+    '..#.........#...',
+    '..#..#####..#...',
+    '..#..#...#..#...',
+    '..#..#...#..#...',
+    '..#..#.#.#..#...',
+    '..#..#...#..#...',
+    '..###########...',
+  ]);
+  paint('g-gate', [
+    '................',
+    '..##........##..',
+    '..##........##..',
+    '..############..',
+    '..##..#..#..##..',
+    '..##..#..#..##..',
+    '..############..',
+    '..##..#..#..##..',
+    '..##..#..#..##..',
+    '..############..',
+    '..##........##..',
+    '..##........##..',
+    '.####......####.',
+    '................',
+    '................',
+    '................',
+  ]);
+  paint('g-bolt', [
+    '................',
+    '.........##.....',
+    '........##......',
+    '.......##.......',
+    '......##........',
+    '.....#######....',
+    '....#######.....',
+    '.........##.....',
+    '........##......',
+    '.......##.......',
+    '......##........',
+    '.....##.........',
+    '....##..........',
+    '...#............',
+    '................',
+    '................',
+  ]);
+  paint('g-boat', [
+    '................',
+    '.......#........',
+    '.......##.......',
+    '.......###......',
+    '.......####.....',
+    '.......#####....',
+    '.......######...',
+    '.......#######..',
+    '.......#........',
+    '.......#........',
+    '..#############.',
+    '...###########..',
+    '....#########...',
+    '................',
+    '....::::::::....',
+    '..::::::::::::..',
+  ]);
+
+  /* ---- Helpers ---- */
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  function formatPromptHtml(text) {
+    return escapeHtml(text)
+      .replace(/^(# .*)$/gm, '<span class="c">$1</span>')
+      .replace(/`([^`]+)`/g, '<span class="a">`$1`</span>');
+  }
+  function wireCopy(btn, getText) {
+    btn.addEventListener('click', () => {
+      const raw = typeof getText === 'function' ? getText() : getText;
+      navigator.clipboard.writeText(raw).then(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'copied';
+        setTimeout(() => { btn.textContent = prev; }, 1300);
+      }).catch(() => {
+        const prev = btn.textContent;
+        btn.textContent = 'select text';
+        setTimeout(() => { btn.textContent = prev; }, 1300);
+      });
+    });
+  }
+
+  /* ---- 2. Prompt Composer ---- */
+  const PRESETS = {
+    server:   { model: 'chat',     surface: 'host',    store: 'sqlite', extras: ['approval', 'auth'] },
+    cli:      { model: 'chat',     surface: 'harness', store: 'sqlite', extras: ['window'] },
+    rules:    { model: 'rule',     surface: 'harness', store: 'sqlite', extras: ['reconcile'] },
+    postgres: { model: 'subagent', surface: 'host',    store: 'custom', extras: ['approval', 'reconcile', 'auth'] },
+  };
+
+  const state = {
+    model: 'chat',
+    surface: 'host',
+    store: 'sqlite',
+    extras: new Set(['approval', 'auth']),
+    rawPrompt: '',
+  };
+
+  function syncComposerButtons() {
+    ['model', 'surface', 'store'].forEach((key) => {
+      document.querySelectorAll(`.chips[data-group="${key}"] .chip`).forEach((b) => {
+        b.classList.toggle('on', b.dataset.val === state[key]);
+      });
+    });
+    document.querySelectorAll('.chips[data-group="extras"] .chip').forEach((b) => {
+      b.classList.toggle('on', state.extras.has(b.dataset.val));
+    });
+  }
+
+  function renderComposer() {
+    const lines = [
+      '# Read `node_modules/roke/AGENTS.md` and the sections it names in `node_modules/roke/README.md` first.',
+      '',
+      'Build an agent on `roke` with this shape:',
+    ];
+
+    if (state.model === 'chat') {
+      lines.push('- Model: `chatModel` with `systemPrompt(...)` and a `ChatProvider` from `chatProvider({ modelId, streamChat })`.');
+    } else if (state.model === 'rule') {
+      lines.push('- Model: a non-chat `Model` built with `asModel({ init, evolve, decide })`; keep `evolve` constant-time per entry and pass `modelConformance` from `roke/loop/conformance`.');
+    } else {
+      lines.push('- Model: a parent agent delegating to a child through `child.asExecutable({ name, description, schema, input })`, running in a branch of the parent\'s log under `mergeBounds`.');
+    }
+
+    if (state.surface === 'host') {
+      lines.push('- Surface: `createHost` from `roke/host` over `openHarness`; run `await host.recover()` on boot, create thread sessions with `host.create({ ownerId, handle })`, and track request state with `seedRequestView` and `foldRequestView`.');
+    } else if (state.surface === 'harness') {
+      lines.push('- Surface: `await using harness = await openHarness({ store, model, executables })`; drain `turn.events` and await `turn.result` (failures return on `result`, rather than throwing).');
+    } else {
+      lines.push('- Surface: storage-free primitives only (`roke/core`, `roke/runtime`, `roke/loop` with `foldModelState`), with no imports from `session`, `harness`, or `host`.');
+    }
+
+    if (state.store === 'sqlite') {
+      lines.push('- Store: `sqliteStore({ dir })`, one local WAL file per slot.');
+    } else if (state.store === 'memory') {
+      lines.push('- Store: `memoryStore()` for in-memory runs and tests.');
+    } else {
+      const hostNote = state.surface === 'host' ? ' and `hostConformance` from `roke/host/conformance`' : '';
+      lines.push(`- Store: implement \`RecordStore\` (\`roke/core\`) with monotonic \`epoch\` fencing (\`SESSION_FENCED\`) and atomic \`append\`, proved by \`recordStoreConformance\` from \`roke/session/conformance\`${hostNote}.`);
+    }
+
+    if (state.extras.has('approval')) {
+      lines.push('- Approval: return `{ decision: "approve" }` in `on.beforeActionExecution` for gated calls and map reviewer responses to `{ kind: "allow" | "deny" | "edit" | "respond" }` in `approval`.');
+    }
+    if (state.extras.has('window')) {
+      lines.push('- Context: pass `window`, `capacity`, `compaction`, and `contextPlacement: "turnStart"` to `chatModel` so each call\'s prompt extends the last.');
+    }
+    if (state.extras.has('reconcile')) {
+      lines.push('- Side effects: set `idempotent: true` only on executables whose `execute` checks prior completion by `(ctx.sessionId, ctx.actionId)` before acting.');
+    }
+    if (state.extras.has('projection')) {
+      lines.push('- Projection: read `store.changes(slot, { after, lineage })` idempotently by `(sessionId, seq)`, using `on.afterTurn` only as a wake-up.');
+    }
+    if (state.extras.has('auth')) {
+      lines.push('- Auth: check `await harness.log.ownerOf(sessionId)` against the caller at the transport before `send`, `subscribe`, `stop`, `fork`, or `delete`.');
+    }
+
+    lines.push('');
+    lines.push('# Import only `roke` or module entry points (`roke/host`, `roke/loop`), never internal paths.');
+
+    state.rawPrompt = lines.join('\n');
+    document.getElementById('built-prompt').innerHTML = formatPromptHtml(state.rawPrompt);
+    const totalChoices = 3 + state.extras.size;
+    document.getElementById('composer-summary').textContent = `prompt composer · ${totalChoices} choices active`;
+  }
+
+  document.querySelectorAll('.chips').forEach((group) => {
+    const key = group.dataset.group;
+    const mode = group.dataset.mode;
+    group.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-preset]').forEach((p) => p.classList.remove('on'));
+        const val = btn.dataset.val;
+        if (mode === 'single') {
+          state[key] = val;
+        } else if (state.extras.has(val)) {
+          state.extras.delete(val);
+        } else {
+          state.extras.add(val);
+        }
+        syncComposerButtons();
+        renderComposer();
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const p = PRESETS[btn.dataset.preset];
+      state.model = p.model;
+      state.surface = p.surface;
+      state.store = p.store;
+      state.extras = new Set(p.extras);
+      document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('on', b === btn));
+      syncComposerButtons();
+      renderComposer();
+    });
+  });
+
+  syncComposerButtons();
+  renderComposer();
+  wireCopy(document.getElementById('copy-built'), () => state.rawPrompt);
+
+  /* ---- 3. Interactive Module Map ---- */
+  const MODULES = {
+    core: {
+      entry: 'roke/core',
+      tier: 'primitive · storage-free',
+      owns: 'Types and schemas only: Executable, RuntimeEvent, Model, SpineEntry, ModelAsk, session records, and the RecordStore contract.',
+      symbols: ['Model', 'Executable', 'createExecutable', 'RuntimeEvent', 'SpineEntry', 'ModelAsk', 'Decision', 'RecordStore', 'Blobs'],
+      when: 'Typing a store, executable, or model without importing storage or the loop.',
+      prompt: 'Define executables with `createExecutable` from `roke` (`kind: "action"`, Zod `schema`, opaque `labels` for hooks), keeping default non-idempotent recovery unless `execute` reconciles by `(ctx.sessionId, ctx.actionId)`.',
+    },
+    runtime: {
+      entry: 'roke/runtime',
+      tier: 'primitive · storage-free',
+      owns: 'Stream operators, bounded execution scopes, suspension, and the deterministic session fold.',
+      symbols: ['Outcome', 'Bounds', 'mergeBounds', 'asProcess', 'adaptModelStream', 'createTurnAnswer'],
+      when: 'Reading turn streams or composing bounded executions.',
+      prompt: 'Feed streamed turn events through `createTurnAnswer().observe(event)` from `roke` so delegate, action, and compaction progress stay separate from the turn\'s answer.',
+    },
+    loop: {
+      entry: 'roke/loop',
+      tier: 'primitive · storage-free',
+      owns: 'The loop over any Model: folds the spine into state, asks for one decision at a time, runs actions, and enforces hooks and guards.',
+      symbols: ['asModel', 'foldModelState', 'transcript', 'stateless', 'mapModelText', 'GuardPolicy'],
+      when: 'Writing a model that is not chat (rules, planners, scorers) or running the loop without a log.',
+      prompt: 'Write a `Model` with `asModel({ init, evolve, decide })` from `roke/loop` and verify it with `modelConformance` from `roke/loop/conformance`.',
+    },
+    chat: {
+      entry: 'roke/chat',
+      tier: 'composition · storage-free',
+      owns: 'The default chat model, built on the primitives alone: transcript state, system prompt preamble, windows, projection, and compaction.',
+      symbols: ['chatModel', 'chatProvider', 'systemPrompt', 'chatContext', 'CompactionStrategy', 'messagesOf'],
+      when: 'Running an LLM provider with actions, structured output, context windows, and prompt caching.',
+      prompt: 'Build a `ChatProvider` with `chatProvider({ modelId, streamChat })` and pass it to `chatModel({ provider, system: systemPrompt(...), contextPlacement: "turnStart" })`.',
+    },
+    session: {
+      entry: 'roke/session',
+      tier: 'composition · durable log',
+      owns: 'SessionLog over any RecordStore, sqliteStore (one WAL file per slot, microtask group-commit, search, change feed, off-thread slot images), and memoryStore.',
+      symbols: ['SessionLog', 'sqliteStore', 'memoryStore', 'DirectoryBlobs'],
+      when: 'Storing sessions locally, imaging slots to a byte sink, or reading the change feed.',
+      prompt: 'Open `sqliteStore({ dir })` and project long-term memory from `store.changes(slot, { after, lineage })`, keying writes by `(sessionId, seq)`.',
+    },
+    harness: {
+      entry: 'roke/harness',
+      tier: 'composition · single-scope harness',
+      owns: 'Binds the loop to a SessionLog in one scope: extensions, approval decisions, guards, sessionReducer, and harness.asExecutable branches.',
+      symbols: ['openHarness', 'Extension', 'harness.asExecutable', 'ApprovalDecision', 'GuardPolicy'],
+      when: 'Running a durable session in a CLI, background job, or test without multi-session fan-out.',
+      prompt: 'Open the harness with `await using harness = await openHarness({ store, model, executables, extensions, guards, approval })` and attach any delegate with `child.asExecutable({ name, description, schema, input })`.',
+    },
+    host: {
+      entry: 'roke/host',
+      tier: 'composition · multi-session server',
+      owns: 'Runs many sessions in one process: durable admissions, serial mailboxes, steering, replay rings, slot release, and boot recovery.',
+      symbols: ['createHost', 'host.recover', 'host.send', 'host.subscribe', 'host.stop', 'host.fork', 'host.release', 'seedRequestView', 'foldRequestView'],
+      when: 'Serving concurrent sessions over HTTP, SSE, or WebSockets with reconnects and worker rotation.',
+      prompt: 'Wrap the harness in `createHost` from `roke/host`, run `await host.recover()` on boot, and fold session request state on one `subscribe` stream with `seedRequestView` and `foldRequestView`.',
+    },
+    conformance: {
+      entry: 'roke/*/conformance',
+      tier: 'verification · ships in the package',
+      owns: 'Three test-runner-agnostic suites that check custom Model, RecordStore, and HostStore implementations.',
+      symbols: ['modelConformance', 'recordStoreConformance', 'hostConformance'],
+      when: 'Checking a custom Model or RecordStore in your own test suite.',
+      prompt: 'Run `recordStoreConformance` from `roke/session/conformance` and `hostConformance` from `roke/host/conformance` in our test runner and fix every failure.',
+    },
+  };
+
+  function renderModule(key) {
+    const m = MODULES[key];
+    document.querySelectorAll('.node[data-mod]').forEach((n) => {
+      n.classList.toggle('selected', n.dataset.mod === key);
+    });
+    const el = document.getElementById('mod-inspector');
+    el.innerHTML = `
+      <div class="status" style="margin-bottom: 10px;">
+        <span class="live">${escapeHtml(m.entry)} · ${escapeHtml(m.tier)}</span>
+        <span>select a module above</span>
+      </div>
+      <p style="margin: 0 0 12px;">${escapeHtml(m.owns)}</p>
+      <div class="two" style="gap: 18px; margin-bottom: 4px;">
+        <div>
+          <p class="kv">exported surface</p>
+          <div class="syms">${m.symbols.map((s) => `<code>${escapeHtml(s)}</code>`).join('')}</div>
+        </div>
+        <div>
+          <p class="kv">used for</p>
+          <p style="margin:0; font-size:14px;">${escapeHtml(m.when)}</p>
+        </div>
+      </div>
+      <div class="ink-block">
+        <div class="ink-bar">
+          <span>ask your agent</span>
+          <button type="button" id="copy-mod">copy</button>
+        </div>
+        <pre>${formatPromptHtml(m.prompt)}</pre>
+      </div>
+    `;
+    wireCopy(document.getElementById('copy-mod'), m.prompt);
+  }
+
+  document.querySelectorAll('.node[data-mod]').forEach((n) => {
+    n.addEventListener('click', () => renderModule(n.dataset.mod));
+    n.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); renderModule(n.dataset.mod); }
+    });
+  });
+  renderModule('loop');
+
+  /* ---- 4. Interactive Loop & Crash Simulator ---- */
+  let sim = { step: 0, crashed: false, recovered: false, idempotent: false };
+
+  function renderSim() {
+    const tape = document.getElementById('sim-tape');
+    const workerEl = document.getElementById('sim-worker');
+    const stepEl = document.getElementById('sim-step-label');
+    const explainEl = document.getElementById('sim-explain');
+    const eventsEl = document.getElementById('sim-events');
+    const btnNext = document.getElementById('sim-next');
+    const btnKill = document.getElementById('sim-kill');
+    const btnRecover = document.getElementById('sim-recover');
+
+    const recs = [];
+    if (sim.step >= 1) recs.push({ seq: 'seq 41', kind: 'opening', sub: '"Charge $40"', cls: '' });
+    if (sim.step >= 2) recs.push({ seq: 'seq 42', kind: 'decision', sub: 'act · charge($40)', cls: '' });
+    if (sim.step >= 3) recs.push({ seq: 'seq 43', kind: 'action-intent', sub: 'act_9 · flushed', cls: 'solid' });
+
+    let evs = [];
+
+    if (sim.crashed && !sim.recovered) {
+      recs.push({ seq: 'sigkill', kind: 'worker dead', sub: 'mid-HTTP call', cls: 'cut' });
+      workerEl.className = 'dead';
+      workerEl.textContent = 'worker 1 · killed (sigkill) · memory lost';
+      stepEl.textContent = 'interrupted mid-action';
+      explainEl.textContent = 'Worker 1 died after flushing action-intent (seq 43) and before recording an answer. Process memory is gone; the intent record on disk proves the call started, while its outcome is unknown.';
+      evs = [
+        { cls: 'done', text: 'execution.started (agent)' },
+        { cls: 'done', text: 'execution.completed (model · act)' },
+        { cls: 'failed', text: 'stream closed: worker 1 died' },
+      ];
+      btnNext.disabled = true;
+      btnKill.disabled = true;
+      btnRecover.disabled = false;
+    } else if (sim.crashed && sim.recovered) {
+      recs.push({ seq: 'claim', kind: 'epoch 2', sub: 'fences worker 1', cls: '' });
+      workerEl.className = 'live';
+      workerEl.textContent = 'worker 2 · alive · epoch 2 (worker 1 fenced)';
+      stepEl.textContent = 'recovered from fold';
+      if (sim.idempotent) {
+        recs.push({ seq: 'seq 44', kind: 'answer', sub: 'reconciled (sid, act_9)', cls: '' });
+        recs.push({ seq: 'seq 45', kind: 'state', sub: 'settled · 1 charge', cls: 'solid' });
+        explainEl.textContent = 'Worker 2 claims epoch 2, folds seq 41 through 43, and finds an open intent on an idempotent executable. It calls charge() again with (ctx.sessionId, ctx.actionId = act_9); the executable checks that key, finds receipt #88, and settles once.';
+        evs = [
+          { cls: 'done', text: 'request started (replay · attempt 2)' },
+          { cls: 'done', text: 'execution.completed (action act_9 · receipt #88)' },
+          { cls: 'done', text: 'session committed → execution.completed' },
+        ];
+      } else {
+        recs.push({ seq: 'seq 44', kind: 'answer', sub: 'ACTION_OUTCOME_UNKNOWN', cls: 'alert' });
+        recs.push({ seq: 'seq 45', kind: 'decision', sub: 'model decides next', cls: '' });
+        explainEl.textContent = 'Worker 2 claims epoch 2, folds seq 41 through 43, and finds an open intent on a non-idempotent executable. It does not call charge() again: it records an interrupted answer (ACTION_OUTCOME_UNKNOWN) and asks the model what to do next.';
+        evs = [
+          { cls: 'done', text: 'request started (replay · attempt 2)' },
+          { cls: 'failed', text: 'answer recorded: ACTION_OUTCOME_UNKNOWN' },
+          { cls: '', text: 'model asked with unknown outcome visible' },
+        ];
+      }
+      btnNext.disabled = true;
+      btnKill.disabled = true;
+      btnRecover.disabled = true;
+    } else {
+      workerEl.className = 'live';
+      workerEl.textContent = 'worker 1 · alive · epoch 1';
+      stepEl.textContent = `step ${sim.step} / 5`;
+      if (sim.step >= 4) recs.push({ seq: 'seq 44', kind: 'answer', sub: 'ok · receipt #88', cls: '' });
+      if (sim.step >= 5) recs.push({ seq: 'seq 45', kind: 'state', sub: 'finish · committed', cls: 'solid' });
+
+      const steps = [
+        {
+          explain: 'Idle. Step through the turn one record at a time, or trigger kill -9 mid-action.',
+          evs: [{ cls: '', text: 'waiting for turn' }],
+        },
+        {
+          explain: 'Opening recorded (seq 41). The loop seeds state = init(request) and folds evolve(state, opening).',
+          evs: [{ cls: 'done', text: 'request admitted' }, { cls: '', text: 'execution.started (agent)' }],
+        },
+        {
+          explain: 'decide(ask) returns { kind: "act", actions: [charge($40)] }. The decision is recorded (seq 42) and folded.',
+          evs: [{ cls: 'done', text: 'execution.started (agent)' }, { cls: 'done', text: 'execution.completed (model · act)' }],
+        },
+        {
+          explain: 'Before charge() runs, the loop flushes action-intent (seq 43). The payment call is in flight; kill -9 here leaves the intent open.',
+          evs: [{ cls: 'done', text: 'execution.completed (model · act)' }, { cls: '', text: 'execution.started (action · act_9)' }],
+        },
+        {
+          explain: 'Action settles with receipt #88. Answer recorded (seq 44) and folded into model state via evolve(state, answer).',
+          evs: [{ cls: 'done', text: 'execution.completed (action · act_9)' }, { cls: '', text: 'asking model with settled answer' }],
+        },
+        {
+          explain: 'Model returns finish. Control state commits (seq 45); the turn emits its terminal event after the commit lands.',
+          evs: [{ cls: 'done', text: 'session committed' }, { cls: 'done', text: 'execution.completed (agent · finished)' }],
+        },
+      ];
+      explainEl.textContent = steps[sim.step].explain;
+      evs = steps[sim.step].evs;
+      btnNext.disabled = sim.step >= 5;
+      btnKill.disabled = false;
+      btnRecover.disabled = true;
+    }
+
+    tape.innerHTML = recs.length
+      ? recs.map((r) => `<div class="rec ${r.cls}"><div class="r-seq">${r.seq}</div><div class="r-kind">${r.kind}</div><div class="r-sub">${r.sub}</div></div>`).join('')
+      : '<span class="caption" style="align-self:center; margin:0;">No records yet: step forward or trigger kill -9.</span>';
+
+    eventsEl.innerHTML = evs.map((e) => `<li class="${e.cls}">${escapeHtml(e.text)}</li>`).join('');
+  }
+
+  document.getElementById('sim-next').addEventListener('click', () => {
+    if (sim.step < 5) { sim.step++; renderSim(); }
+  });
+  document.getElementById('sim-kill').addEventListener('click', () => {
+    sim.step = 3;
+    sim.crashed = true;
+    sim.recovered = false;
+    renderSim();
+  });
+  document.getElementById('sim-recover').addEventListener('click', () => {
+    sim.recovered = true;
+    renderSim();
+  });
+  document.getElementById('sim-reset').addEventListener('click', () => {
+    sim = { step: 0, crashed: false, recovered: false, idempotent: sim.idempotent };
+    renderSim();
+  });
+  document.getElementById('mode-unsafe').addEventListener('click', () => {
+    sim.idempotent = false;
+    document.getElementById('mode-unsafe').classList.add('on');
+    document.getElementById('mode-safe').classList.remove('on');
+    renderSim();
+  });
+  document.getElementById('mode-safe').addEventListener('click', () => {
+    sim.idempotent = true;
+    document.getElementById('mode-safe').classList.add('on');
+    document.getElementById('mode-unsafe').classList.remove('on');
+    renderSim();
+  });
+  renderSim();
+
+  /* ---- 5. Extending the Loop: Hooks & Gates ---- */
+  const HOOKS = [
+    {
+      num: '1 · select',
+      name: 'beforeExecutableSelection',
+      sub: 'narrow visible actions',
+      changes: 'this call\'s visible and callable executables (`ask.executables`); `ask.listedExecutables` keeps the full catalog',
+      combines: 'intersects across harness, extensions, and request',
+      failure: 'emits `hook error` and is skipped; remaining hooks still intersect',
+      prompt: 'Register `on.beforeExecutableSelection` to filter `ctx.executables` by `spec.labels` and caller role, while the provider adapter sends `listedExecutables` with the allowed subset so the prompt prefix stays stable.',
+    },
+    {
+      num: '2 · inject',
+      name: 'beforeModelCall',
+      sub: 'transient call data',
+      changes: 'adds `{ data }` to this call\'s `ModelAsk` only (for chat words, `chatContext([message])`); never written to the log',
+      combines: 'concatenates in registration order',
+      failure: 'emits `hook error` and skips that registration',
+      prompt: 'Use `on.beforeModelCall` to return `{ data: [chatContext([memoryMessage])] }` for `ctx.ownerId`, and set `contextPlacement: "turnStart"` on `chatModel` so each call\'s prompt extends the last.',
+    },
+    {
+      num: '3 · wrap ask',
+      name: 'aroundModelCall',
+      sub: 'spans, cache, redact',
+      changes: 'wraps the model stream: inspects `ask` or rewrites streamed text with `mapModelText({ message, delta })`',
+      combines: 'nests, first registered outermost',
+      failure: 'fails the model call',
+      prompt: 'Wrap model calls with `on.aroundModelCall` to record latency and usage spans and redact sensitive text live with `mapModelText` from `roke`.',
+    },
+    {
+      num: '4 · gate',
+      name: 'beforeActionExecution',
+      sub: 'allow · approve · deny',
+      changes: 'rules on every call in a batch before any body runs: `allow`, `approve` (pauses the turn), or `deny`, plus optional `audit`',
+      combines: 'all run; `deny > approve > allow`; audits accumulate',
+      failure: 'fails closed and denies the call',
+      prompt: 'Gate sensitive actions in `on.beforeActionExecution` by `info.spec.labels`, returning `{ decision: "approve", message }`, and map reviewer `allow | deny | edit | respond` payloads in harness `approval`.',
+    },
+    {
+      num: '5 · wrap act',
+      name: 'aroundActionCall',
+      sub: 'transform & scrub',
+      changes: 'wraps action execution; a changed input re-parses against the executable schema, and a changed terminal result is what the log records',
+      combines: 'nests, first registered outermost',
+      failure: 'fails the action (`VALIDATION_FAILED` if the schema rejects)',
+      prompt: 'Add an `on.aroundActionCall` wrapper that scrubs secrets from `execution.completed.result` before the loop records the answer.',
+    },
+    {
+      num: '6 · observe',
+      name: 'afterActionExecution',
+      sub: 'read folded totals',
+      changes: 'nothing in the log; reads `ctx.sessionState` and `ctx.actionLog` with this action\'s result folded in',
+      combines: 'all run',
+      failure: 'emits `hook error` and is ignored',
+      prompt: 'Maintain per-session totals with `openHarness({ initialSessionState, sessionReducer })` over settled `executed` actions and report telemetry in `on.afterActionExecution`.',
+    },
+    {
+      num: '7 · bound',
+      name: 'guards',
+      sub: 'stop on budget/audit',
+      changes: 'ends the turn when a `GuardPolicy` (`scope: "local" | "all"`, optional `observes` filter) trips on tokens, iterations, or gate audits',
+      combines: 'first termination wins; inherited by `asExecutable` delegates',
+      failure: 'pure stream policy',
+      prompt: 'Pass `guards` (`tokenBudget`, `iterationLimit`, or a custom `GuardPolicy` with `observes` over `gate audit` events) to `openHarness` so bounded loops stop cleanly.',
+    },
+    {
+      num: '8 · commit+',
+      name: 'afterTurn / eachEvent',
+      sub: 'wake projections',
+      changes: 'nothing in the log; `afterTurn` runs once after `session committed`, and `eachEvent(event, scope)` sees every live event',
+      combines: 'all run independently',
+      failure: 'own failed execution (`afterTurn`) or ignored (`eachEvent`)',
+      prompt: 'Use `on.afterTurn` only to wake our projection (`catchUp(ctx.committed.slot)`), reading committed records from `store.changes(slot, { after, lineage })`.',
+    },
+  ];
+
+  const pipeEl = document.getElementById('hook-pipe');
+  function renderHook(idx) {
+    const h = HOOKS[idx];
+    pipeEl.querySelectorAll('.stage').forEach((s, i) => s.classList.toggle('active', i === idx));
+    document.querySelectorAll('#timeline-dots rect').forEach((r, i) => {
+      r.setAttribute('class', i === idx ? 'boxa' : 'box');
+      const txt = r.nextElementSibling;
+      if (txt) { txt.setAttribute('class', i === idx ? 'inv' : ''); }
+    });
+    const el = document.getElementById('hook-inspector');
+    el.innerHTML = `
+      <div class="status" style="margin-bottom: 10px;">
+        <span class="live">${escapeHtml(h.name)} · ${escapeHtml(h.num)}</span>
+        <span>bounded by loopConfig.hookTimeoutMs</span>
+      </div>
+      <table>
+        <tr><th>can change</th><th>across registrations</th><th>on failure</th></tr>
+        <tr>
+          <td>${formatPromptHtml(h.changes)}</td>
+          <td>${formatPromptHtml(h.combines)}</td>
+          <td>${formatPromptHtml(h.failure)}</td>
+        </tr>
+      </table>
+      <div class="ink-block">
+        <div class="ink-bar">
+          <span>ask your agent</span>
+          <button type="button" id="copy-hook">copy</button>
+        </div>
+        <pre>${formatPromptHtml(h.prompt)}</pre>
+      </div>
+    `;
+    wireCopy(document.getElementById('copy-hook'), h.prompt);
+  }
+
+  HOOKS.forEach((h, i) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'stage' + (i === 0 ? ' active' : '');
+    btn.innerHTML = `<div class="st-num">${escapeHtml(h.num)}</div><div class="st-name">${escapeHtml(h.name)}</div><div class="st-sub">${escapeHtml(h.sub)}</div>`;
+    btn.addEventListener('click', () => renderHook(i));
+    pipeEl.appendChild(btn);
+  });
+  document.querySelectorAll('#timeline-dots rect').forEach((r) => {
+    r.style.cursor = 'pointer';
+    r.addEventListener('click', () => renderHook(Number(r.dataset.tl)));
+  });
+  renderHook(3);
+
+  /* ---- 6. "Ask Your Agent" Pattern Deck ---- */
+  const RECIPES = [
+    {
+      cat: 'models',
+      title: 'Chat model with prompt cache stability',
+      surface: '`chatModel`, `chatProvider`, `systemPrompt`, `contextPlacement`',
+      prompt: 'Read `node_modules/roke/AGENTS.md`. Implement a `ChatProvider` with `chatProvider({ modelId, streamChat })`, pass it to `chatModel({ provider, system: systemPrompt(...), contextPlacement: "turnStart" })`, and open `openHarness({ store: sqliteStore({ dir }), model, executables })`.',
+      verify: 'passes `modelConformance`',
+    },
+    {
+      cat: 'models',
+      title: 'Rule or state-machine model',
+      surface: '`asModel`, `Model<D, S>`, `modelConformance`',
+      prompt: 'Write a `Model` with `asModel({ input, init, evolve, decide })` from `roke`. Fold only the fields needed from `SpineEntry` records, resetting per-turn fields on a fresh `opening` (`!entry.resume`), and return typed `Decision` values.',
+      verify: '`modelConformance` proves live fold equals a spine rebuild',
+    },
+    {
+      cat: 'models',
+      title: 'Validated structured output',
+      surface: '`outputSchema` on request, `TurnResult.structured`',
+      prompt: 'Pass a Zod `outputSchema` on `harness.turn({ input, outputSchema })` or `host.send`, and read `result.structured`; the loop validates and retries failed outputs within its iteration bound.',
+      verify: 'invalid JSON emits `structured output validation failed` and retries',
+    },
+    {
+      cat: 'durability',
+      title: 'Reconcile an external side effect',
+      surface: '`idempotent: true`, `(ctx.sessionId, ctx.actionId)`',
+      prompt: 'Set `idempotent: true` on `createExecutable`. In `execute(input, ctx)`, check prior completion in the external service by `${ctx.sessionId}:${ctx.actionId}` before acting, and fail the call if that lookup is inconclusive. Keep `commit: { at: "step" }`.',
+      verify: 'kill mid-call; `recover()` settles once with no duplicate write',
+    },
+    {
+      cat: 'durability',
+      title: 'Delegate in a branch of the parent log',
+      surface: '`harness.asExecutable`, `mergeBounds`, `branches`',
+      prompt: 'Attach the child harness to the parent\'s `executables` with `child.asExecutable({ name, description, schema, input })`. Write gating hooks as predicates over `ExecutableSpec` so parent gates apply across child executables.',
+      verify: 'parent recovery folds an interrupted branch without re-running settled calls',
+    },
+    {
+      cat: 'gates',
+      title: 'Human approval gate',
+      surface: '`on.beforeActionExecution`, `approval`, `harness.resume`',
+      prompt: 'Return `{ decision: "approve", message }` in `on.beforeActionExecution` for gated actions, and map reviewer payloads to `{ kind: "allow" | "deny" | "edit" | "respond" }` in `approval`. Resume with `harness.resume(sessionId, payload)`.',
+      verify: '`edit` re-parses against the executable schema and re-runs the gate',
+    },
+    {
+      cat: 'gates',
+      title: 'Window selection and spine compaction',
+      surface: '`chatModel({ window, capacity, compaction, project })`',
+      prompt: 'Configure `chatModel` with a `window` and `capacity` to select entries per call without changing the log, `project` to trim old action payloads in transit, and a `CompactionStrategy` to advance the floor.',
+      verify: 'hydrate and turn cost hold flat as the session grows',
+    },
+    {
+      cat: 'host',
+      title: 'SSE server with reconnect and request view',
+      surface: '`createHost`, `subscribe(id, { after })`, `seedRequestView`, `foldRequestView`',
+      prompt: 'Wrap `openHarness` in `createHost` from `roke/host` and await `host.recover()` on boot. On connect, open `host.subscribe(sessionId)` first, seed with `seedRequestView(await harness.log.requests(sessionId))`, and fold events with `foldRequestView`, reseeding on `{ kind: "reseed" }`.',
+      verify: 'dropped clients resume from `after: seq` and reseed on `ring reset`',
+    },
+    {
+      cat: 'host',
+      title: 'Caller authorization and replay delegation',
+      surface: '`SessionLog.ownerOf`, `metadata`, `delegation`, `replayMetadata`',
+      prompt: 'Check `await harness.log.ownerOf(sessionId) === principalId` in the transport before `send`, `subscribe`, `stop`, `fork`, or `delete`. Keep live secrets on `metadata` (not logged) and put non-secret scopes on `delegation` and `replayMetadata` for recovery.',
+      verify: 'cross-owner calls with a valid `sessionId` fail at the transport',
+    },
+    {
+      cat: 'host',
+      title: 'Mid-turn steering and durable stop',
+      surface: '`send(id, { input, deliver: "steer" })`, `host.stop(id)`',
+      prompt: 'Send mid-turn user follow-ups with `host.send(sessionId, { input, deliver: "steer" })` and wire cancellation to `await host.stop(sessionId)`, which claims an epoch and fences turns on other workers.',
+      verify: '`stop` reporting `cancelled` survives a restart and settles covered requests `CANCELLED`',
+    },
+    {
+      cat: 'stores',
+      title: 'Postgres or remote RecordStore',
+      surface: '`RecordStore` (`roke/core`), `recordStoreConformance`, `hostConformance`',
+      prompt: 'Implement `RecordStore` from `roke/core` storing records as opaque strings, checking `epoch` (`SESSION_FENCED`) before `expectedHead` (`SESSION_WRITE_CONFLICT`) atomically in `append`. Pair with `commit: { at: "turn", checkpointEveryRounds: 4 }` to reduce round trips.',
+      verify: 'passes `recordStoreConformance` and `hostConformance`',
+    },
+    {
+      cat: 'stores',
+      title: 'Projection from the change feed',
+      surface: '`store.changes(slot, { after, lineage })`, `on.afterTurn`',
+      prompt: 'Read `sqliteStore.changes(slot, { after, lineage })` from the projection\'s cursor, keying writes idempotently by `(sessionId, seq)` and handling `gap` and `reset`. Call `catchUp()` from `on.afterTurn` as a wake-up.',
+      verify: 'a kill between commit and `afterTurn` loses no projected rows',
+    },
+  ];
+
+  const deckEl = document.getElementById('recipe-deck');
+  RECIPES.forEach((r) => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.dataset.cat = r.cat;
+    card.innerHTML = `
+      <div>
+        <div class="card-meta"><span>pattern</span><span>${escapeHtml(r.cat)}</span></div>
+        <h3 style="margin-top:4px;">${escapeHtml(r.title)}</h3>
+        <div class="card-surface">${r.surface.replace(/`([^`]+)`/g, '<code>$1</code>')}</div>
+      </div>
+      <pre>${formatPromptHtml(r.prompt)}</pre>
+      <div class="card-foot">
+        <span><b>prove:</b> ${r.verify.replace(/`([^`]+)`/g, '<code>$1</code>')}</span>
+        <button type="button" class="sm ghost">copy</button>
+      </div>
+    `;
+    deckEl.appendChild(card);
+    wireCopy(card.querySelector('button'), r.prompt);
+  });
+
+  document.querySelectorAll('#recipe-filters .chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cat;
+      document.querySelectorAll('#recipe-filters .chip').forEach((b) => b.classList.toggle('on', b === btn));
+      deckEl.querySelectorAll('.card').forEach((c) => {
+        c.classList.toggle('hidden', cat !== 'all' && c.dataset.cat !== cat);
+      });
+    });
+  });
+
+  /* ---- 7. Interactive Review Checklist ---- */
+  const listEl = document.getElementById('review-checklist');
+  const countEl = document.getElementById('check-count');
+  const items = Array.from(listEl.querySelectorAll('li'));
+  items.forEach((li) => {
+    li.addEventListener('click', () => {
+      li.classList.toggle('done');
+      const done = items.filter((x) => x.classList.contains('done')).length;
+      countEl.textContent = `${done} / ${items.length} checked`;
+    });
+  });
+})();
+</script>
+</body>
+</html>

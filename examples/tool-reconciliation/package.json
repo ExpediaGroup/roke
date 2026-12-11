@@ -1,0 +1,20 @@
+{
+  "name": "tool-reconciliation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun --conditions=localdev run src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "roke": "workspace:*",
+    "shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "Reconciling an external effect by key after a crash: an idempotent charge tool that looks its payment up by (sessionId, actionId) before acting, killed at each point and recovered, against a tool that is not idempotent",
+  "needsCreds": false
+}
