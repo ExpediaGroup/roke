@@ -8,7 +8,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.5.11",
+    "@electric-sql/pglite": "0.6.2",
     "pg": "8.23.1",
     "roke": "workspace:*",
     "shared": "workspace:*",
