@@ -79,13 +79,13 @@ describe('runDocSnippetValidation', () => {
     '# Fixture',
     '',
     '```ts',
-    'import { asModel } from \'roke\';',
+    'import { asModel } from \'@expediagroup/roke\';',
     '',
     'export const counter = asModel({ init: () => 0, evolve: (n) => n, async *decide() { return { kind: \'finish\', text: \'done\' }; } }, { id: \'c\', name: \'c\' });',
     '```',
     '',
     '```ts',
-    'import { nope } from \'roke\';',
+    'import { nope } from \'@expediagroup/roke\';',
     '',
     'nope();',
     '```',
@@ -93,7 +93,7 @@ describe('runDocSnippetValidation', () => {
     'A sketch, deliberately not checked:',
     '',
     '```ts unchecked',
-    'import { nope } from \'roke\';',
+    'import { nope } from \'@expediagroup/roke\';',
     '```',
   ].join('\n');
   const docPath = relative(ROOT, join(fixtureDir, 'fixture.md'));
@@ -125,7 +125,7 @@ describe('runDocSnippetValidation', () => {
   });
 
   test('more unchecked blocks than the cap fail the run on the count alone', async () => {
-    const clean = ['```ts', 'import { asModel } from \'roke\';', '', 'export { asModel };', '```', '', '```ts unchecked', 'yield 1;', '```'].join('\n');
+    const clean = ['```ts', 'import { asModel } from \'@expediagroup/roke\';', '', 'export { asModel };', '```', '', '```ts unchecked', 'yield 1;', '```'].join('\n');
     const cleanPath = relative(ROOT, join(fixtureDir, 'clean.md'));
     writeFileSync(join(ROOT, cleanPath), clean);
 

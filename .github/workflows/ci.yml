@@ -27,8 +27,9 @@ jobs:
         with:
           node-version: 24
       - run: bun install
-      # validate without the perf gates; package.json says what it runs.
-      - run: bun run validate:checks
+      # validate without the perf gates, one step at a time: a hosted runner has few cores, and the
+      # timing-sensitive tests starve beside typecheck and the static checks.
+      - run: bun run validate:ci
 
   coverage:
     runs-on: ubuntu-latest
