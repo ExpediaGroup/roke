@@ -49,6 +49,12 @@ describe('publishManifest', () => {
       }
     }
   });
+
+  test('every export exposes a default condition so require(esm) resolves it', () => {
+    for (const conditions of Object.values(manifest.exports)) {
+      expect(conditions.default).toBe(conditions.import);
+    }
+  });
 });
 
 describe('the published package', () => {

@@ -7,8 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.1]
+
 ### Fixed
 
+- Package `exports`: add a `default` condition alongside `import` on every entry point so CommonJS
+  consumers on Node 24+ and Bun can load `@expediagroup/roke` via `require(esm)`.
 - `sqliteStore`: read `PRAGMA user_version`, `sqlite_master` table count, and `PRAGMA page_size` in
   one deferred read transaction when opening a slot file so two processes initializing a brand-new
   slot concurrently cannot observe `version === 0` beside newly created tables and raise a false

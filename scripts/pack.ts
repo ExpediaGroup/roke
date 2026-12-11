@@ -95,12 +95,16 @@ export function verifyInstall(tarball: string, consumer: string): void {
   }
 
   const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8')) as PackageManifest;
-  const imports = exportSpecifiers(manifest).map((specifier) => `await import('${specifier}');`).join(' ');
+  const specifiers = exportSpecifiers(manifest);
+  const imports = specifiers.map((specifier) => `await import('${specifier}');`).join(' ');
+  const requires = specifiers.map((specifier) => `require('${specifier}');`).join(' ');
   writeFileSync(join(consumer, 'check.mjs'), `${imports}\nconsole.log('ok');\n`);
+  writeFileSync(join(consumer, 'check.cjs'), `${requires}\nconsole.log('ok');\n`);
 
   for (const runtime of ['node', 'bun']) {
     run(runtime, ['check.mjs'], consumer);
-    console.log(`  ${runtime}: imported ${exportSpecifiers(manifest).join(', ')}`);
+    run(runtime, ['check.cjs'], consumer);
+    console.log(`  ${runtime}: imported and required ${specifiers.join(', ')}`);
   }
 }
 
