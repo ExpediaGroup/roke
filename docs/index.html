@@ -3,171 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ROKE</title>
-<style>
-  /* GitHub Pages publishes docs/ only, so this page carries the shared theme rules it uses. */
-  @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;700&family=Press+Start+2P&display=swap');
-  :root {
-    --paper: #f4f1ea;
-    --ink: #111;
-    --accent: #ff3b1f;
-    --dim: #9a9a9a;
-    --rule: 3px solid var(--ink);
-    --rule-dots: 3px dotted var(--ink);
-    --hair: 1px solid var(--ink);
-    --hair-dots: 1px dotted var(--ink);
-    --mono: 'IBM Plex Mono', 'Courier New', monospace;
-    --head: 'Archivo Black', Impact, 'Arial Black', sans-serif;
-    --pixel: 'Press Start 2P', monospace;
-    color-scheme: light;
-  }
-  * { box-sizing: border-box; }
-  html, body { background: var(--paper); }
-  body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--mono); font-size: 16px; line-height: 1.5; }
-  a { color: var(--ink); }
-  a:hover { color: var(--accent); }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 24px 20px 80px; }
-  h1 { font-family: var(--head); letter-spacing: -.03em; }
-  h2 { font-family: var(--head); font-size: clamp(26px, 4vw, 40px); line-height: 1; margin: 0 0 16px; letter-spacing: -.01em; }
-  hr { border: 0; border-top: var(--rule); margin: 36px 0; }
-  hr.dots { border-top: var(--rule-dots); }
-  .masthead { border-top: var(--rule); border-bottom: var(--rule); padding: 8px 0; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
-  .masthead a, footer a { text-decoration: none; border-bottom: 1px solid var(--ink); }
-  .masthead a:hover, footer a:hover { border-bottom-color: var(--accent); }
-  footer { border-top: var(--rule); margin-top: 48px; padding-top: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 10px; }
-  .kicker::before { content: '§ '; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; }
-  th, td { text-align: left; padding: 8px 6px; border-bottom: var(--hair); vertical-align: top; }
-  th { font-weight: 700; border-bottom: var(--rule); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
-  td.n { font-family: var(--head); font-size: 22px; white-space: nowrap; width: 1%; }
-  td.n.hot { color: var(--accent); }
-  pre { background: var(--ink); color: var(--paper); padding: 16px 18px; font-size: 14px; line-height: 1.45; overflow-x: auto; margin: 0; border: var(--rule); }
-  code { font-family: var(--mono); }
-
-  /* Page-specific. */
-  h1 { font-size: clamp(72px, 18vw, 200px); line-height: .85; margin: 28px 0 10px; }
-  .deck { font-family: var(--head); font-size: clamp(20px, 3.2vw, 30px); line-height: 1.1; margin: 0 0 20px; max-width: 30ch; }
-  .lede { font-size: 17px; max-width: 64ch; margin: 0 0 16px; }
-  p { max-width: 68ch; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
-  .two > div { min-width: 0; }
-  .caption { font-size: 13px; margin: 8px 0 0; color: var(--dim); }
-  .note { border-top: var(--hair); padding-top: 8px; margin: 12px 0 0; max-width: 72ch; }
-  .uses td:first-child { font-weight: 700; width: 38%; }
-  .uses td.later { color: var(--dim); }
-  svg { display: block; width: 100%; height: auto; max-width: 100%; }
-  svg text { font-family: var(--mono); font-size: 12px; fill: var(--ink); }
-  svg text.h { font-family: var(--head); font-size: 14px; }
-  svg text.m { fill: var(--dim); font-size: 11px; }
-  svg text.a { fill: var(--accent); }
-  .box { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
-  .boxa { fill: var(--ink); stroke: var(--ink); stroke-width: 2.5; }
-  .boxa + text, text.inv { fill: var(--paper); }
-  .ln { stroke: var(--ink); stroke-width: 2; fill: none; }
-  .lna { stroke: var(--accent); stroke-width: 2; fill: none; }
-  .dash { stroke-dasharray: 5 5; }
-  .ladder { display: grid; gap: 8px; font-size: 14px; }
-  .row { display: grid; grid-template-columns: 220px 1fr 90px; gap: 12px; align-items: center; }
-  .bar { height: 12px; background: var(--ink); }
-  .row.hot .bar { background: var(--accent); }
-  .row .v { text-align: right; font-variant-numeric: tabular-nums; }
-  .scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); grid-column: 2; }
-  pre .c { color: #9a9a9a; } pre .a { color: #ffb3a7; }
-  .six { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .six div { border: var(--rule); padding: 10px 12px; font-family: var(--head); font-size: 16px; }
-  .six div small { display: block; font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--dim); margin-top: 4px; }
-  canvas.px { image-rendering: pixelated; display: block; }
-  .hero { display: grid; grid-template-columns: 1fr 240px; gap: 28px; align-items: end; }
-  .hero canvas { width: 100%; max-width: 240px; height: auto; border: var(--rule); background: var(--paper); }
-  .fig { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; margin: 0 0 10px; }
-  .fig canvas { width: 64px; height: 64px; }
-  .fig .kicker { margin: 0; }
-  @media (max-width: 720px) {
-    .hero { grid-template-columns: 1fr; }
-    .hero canvas { max-width: 160px; }
-    .two { grid-template-columns: 1fr; }
-    .six { grid-template-columns: 1fr 1fr; }
-    .row { grid-template-columns: 130px 1fr 70px; }
-  }
-</style>
+<title>Roke</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
 
-  <div class="masthead">
-    <span>Roke · durable execution kernel</span>
-    <span>No. 0 · November 2026</span>
-    <span><a href="concept.html">Concept</a> · <a href="usage.html">Usage</a></span>
-  </div>
+  <header class="top">
+    <a class="brand" href="index.html">roke</a>
+    <nav class="nav" aria-label="Primary">
+      <a href="index.html" aria-current="page">Overview</a>
+      <a href="concept.html">Concept</a>
+      <a href="usage.html">Usage</a>
+    </nav>
+  </header>
 
   <div class="hero">
     <div>
-      <h1>ROKE</h1>
-      <p class="deck">The durable execution kernel for decision loops that outlive their workers: an LLM agent, a rule engine, a controller.</p>
+      <h1>Roke</h1>
+      <p class="deck">The durable execution kernel for decision loops that outlive their workers: an LLM agent, a rule engine, or a controller.</p>
+      <p class="lede">Any decision process, chat or not, gets a bounded loop and an append-only log to recover from. A worker can crash mid-action and its sessions continue from what they recorded.</p>
     </div>
-    <canvas id="isle" class="px" width="48" height="48" role="img" aria-label="A one-bit island with a grove at its center and a small boat offshore"></canvas>
+    <canvas class="px hero-art" data-sprite="isle" width="48" height="48" role="img" aria-label="One-bit pixel island with a grove and a small boat offshore"></canvas>
   </div>
-  <p class="lede">Any decision process, chat or not, gets a bounded loop and a log to recover from. A worker can crash and its sessions continue from what they recorded.</p>
 
-  <hr>
-
-  <div class="fig"><canvas id="g-scroll" class="px" width="16" height="16" role="img" aria-label="a scroll"></canvas><p class="kicker">Core idea</p></div>
-  <h2>The session outlives the worker.</h2>
-  <p>Each session is an ordered log of facts, held apart from any process's memory. A worker folds it into live state locally, so recovery is deterministic and the model still sets the pace of a turn.</p>
-
-  <div class="two">
-    <div>
-      <svg viewBox="0 0 440 240" role="img" aria-label="Stateless instances all writing one shared store">
-        <text x="0" y="14" class="m">shared remote state</text>
-        <rect x="10" y="32" width="90" height="36" class="box"/><text x="22" y="55">instance</text>
-        <rect x="120" y="32" width="90" height="36" class="box"/><text x="132" y="55">instance</text>
-        <rect x="230" y="32" width="90" height="36" class="box"/><text x="242" y="55">instance</text>
-        <rect x="340" y="32" width="90" height="36" class="box"/><text x="352" y="55">instance</text>
-        <g class="lna" opacity=".7"><path d="M55 68 L220 180"/><path d="M165 68 L220 180"/><path d="M275 68 L220 180"/><path d="M385 68 L220 180"/><path d="M60 68 L226 180"/><path d="M170 68 L226 180"/><path d="M280 68 L226 180"/><path d="M390 68 L226 180"/></g>
-        <rect x="130" y="180" width="190" height="44" class="box"/><text x="142" y="200">shared store</text><text x="142" y="216" class="m">locks · idempotency keys</text>
-        <text x="300" y="130" class="a">ms a trip, many a turn</text>
-      </svg>
+  <section>
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <canvas class="px sec-art" data-sprite="scroll" width="16" height="16" aria-hidden="true"></canvas>
     </div>
-    <div>
-      <svg viewBox="0 0 440 240" role="img" aria-label="Each session served by one worker over a local log">
-        <text x="0" y="14" class="m">session-owned local state</text>
-        <rect x="10" y="32" width="200" height="36" class="box"/><text x="22" y="55">session A · worker</text>
-        <rect x="230" y="32" width="200" height="36" class="box"/><text x="242" y="55">session B · worker</text>
-        <path d="M110 68 V180" class="ln"/><path d="M330 68 V180" class="ln"/>
-        <rect x="30" y="180" width="160" height="44" class="box"/><text x="42" y="200">slot file</text><text x="42" y="216" class="m">local · one writer</text>
-        <rect x="250" y="180" width="160" height="44" class="box"/><text x="262" y="200">slot file</text><text x="262" y="216" class="m">local · one writer</text>
-        <text x="118" y="130" class="a">no trip on the turn path</text>
-      </svg>
-    </div>
-  </div>
-  <p class="note">Local SQLite is the default, not a requirement. The log runs over any <code>RecordStore</code> you plug in, and a shipped conformance suite tells you whether yours is correct. <code>examples/scale-out</code> runs sessions over a shared Postgres store; there, every state operation pays the round trip.</p>
-
-  <hr class="dots">
-
-  <div class="fig"><canvas id="g-boat" class="px" width="16" height="16" role="img" aria-label="a small boat under sail"></canvas><p class="kicker">Capabilities</p></div>
-  <h2>What the log buys you.</h2>
-  <table class="uses">
-    <tr><th>capability</th><th>mechanism</th></tr>
-    <tr><td>Keep 50,000 agent sessions in one process</td><td>0.2 KB of heap each once evicted; the log is on disk</td></tr>
-    <tr><td>Continue after a crash mid-action</td><td>intents separate unknown outcomes from calls that never ran</td></tr>
-    <tr><td>Reconnect during an answer</td><td>a bounded event ring resumes the current turn by sequence</td></tr>
-    <tr><td>Fork a conversation at any retained point</td><td>copy the log through a sequence</td></tr>
-    <tr><td>Map a client's own thread id to one session</td><td><code>host.create({ ownerId, handle })</code> derives the id from the owner and the handle</td></tr>
-    <tr><td>Kill or replace a worker safely</td><td>durable admissions, mid-turn records, <code>host.release(slot)</code>, and deterministic recovery</td></tr>
-    <tr><td>Bring your own store, such as Postgres</td><td>implement <code>RecordStore</code> and pass the shipped conformance suite; SQLite is the default</td></tr>
-    <tr><td>Run independently recoverable delegates</td><td>each delegate works in a durable branch of the same log</td></tr>
-    <tr><td>Audit a decision</td><td>the log records the model's proposals and the actions' outcomes, until compaction prunes them; an input an <code>aroundActionCall</code> layer changed is on the stream and reaches the reducer as <code>ran</code>, not the log</td></tr>
-    <tr><td>Choose context per model call</td><td>a window queries the log without editing it</td></tr>
-    <tr><td>Keep a provider's prompt cache across a turn's calls</td><td><code>chatModel</code>'s <code>contextPlacement: 'turnStart'</code> puts hook context after the turn's last user text, so each call's prompt extends the last</td></tr>
-  </table>
-
-  <hr class="dots">
-
-  <p class="kicker">What you write</p>
-  <h2>Open a harness, run a turn.</h2>
-  <!-- Copied from packages/roke/README.md, "One way in" (the first ts block), which scripts/validate-doc-snippets.ts typechecks. Keep the two in step. -->
-<pre>import { openHarness, sqliteStore } from '@expediagroup/roke';
+    <h2>Quick start</h2>
+    <p>Open a harness over a store, run a turn, consume its event stream, and await its result.</p>
+    <!-- Copied from packages/roke/README.md, "One way in" (the first ts block), which scripts/validate-doc-snippets.ts typechecks. Keep the two in step. -->
+    <div class="code-wrap">
+      <button type="button" class="copy-btn" data-copy="quickstart-code">Copy</button>
+      <pre id="quickstart-code">import { openHarness, sqliteStore } from '@expediagroup/roke';
 import type { RuntimeEvent } from '@expediagroup/roke';
 
 declare function render(event: RuntimeEvent): void; <span class="c">// your UI</span>
@@ -180,291 +50,388 @@ for await (const event of turn.events) {
 }
 
 const result = await turn.result;</pre>
-  <p class="note"><code>model</code> and <code>executables</code> are yours: a <code>Model</code> you write or <code>chatModel</code> over a provider, and executables from <code>createExecutable</code>. A turn is both its event stream and its result. <a href="usage.html">Usage</a> covers the module map, crash recovery, hooks, and prompts for a coding agent.</p>
+    </div>
+    <p class="note"><code>model</code> and <code>executables</code> are yours: a custom <code>Model</code> or <code>chatModel</code> over a provider, and executables from <code>createExecutable</code>. See <a href="usage.html">Usage</a> for modules, hooks, crash recovery, and agent prompts.</p>
+  </section>
 
-  <hr class="dots">
+  <section>
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <canvas class="px sec-art" data-sprite="boat" width="16" height="16" aria-hidden="true"></canvas>
+    </div>
+    <h2>Session-owned local state</h2>
+    <p>Each session is an ordered log of facts held apart from process memory. A worker folds the log into live state locally, keeping state reads and writes off the network so the model sets the pace of a turn.</p>
 
-  <div class="fig"><canvas id="g-tape" class="px" width="16" height="16" role="img" aria-label="a tape reel"></canvas><p class="kicker">Design</p></div>
-  <h2>One session, one owner, one log.</h2>
-  <div class="six">
-    <div>placement<small>the id names its slot; you map slots to workers</small></div>
-    <div>execution<small>one mailbox serializes turns</small></div>
-    <div>state<small>records in local SQLite, or any <code>RecordStore</code></small></div>
-    <div>concurrency<small>a newer claim's epoch fences a stale writer</small></div>
-    <div>durability<small>image the bytes off the turn path</small></div>
-    <div>recovery<small>fold the log and continue</small></div>
-  </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Model</th>
+          <th>Where state lives</th>
+          <th>Turn-path cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Shared remote store</td>
+          <td>Stateless workers contend on one central store with locks and idempotency keys</td>
+          <td>Network round trips on every read and write</td>
+        </tr>
+        <tr>
+          <td>Session-owned local log</td>
+          <td>One worker owns a slot's local SQLite WAL file; epochs fence stale writers</td>
+          <td>Microseconds per read and write; no network hop on the turn path</td>
+        </tr>
+      </tbody>
+    </table>
 
-  <h2 style="margin-top:36px">State is read from the log.</h2>
-  <svg viewBox="0 0 920 230" role="img" aria-label="A tape of records folds into the spine, control state, action execution state and token usage">
-    <rect x="10" y="30" width="110" height="40" class="box"/><text x="20" y="55">opening</text>
-    <rect x="130" y="30" width="110" height="40" class="box"/><text x="140" y="55">decision</text>
-    <rect x="250" y="30" width="110" height="40" class="boxa"/><text x="256" y="55">action-intent</text>
-    <rect x="370" y="30" width="110" height="40" class="box"/><text x="380" y="55">answer</text>
-    <rect x="490" y="30" width="110" height="40" class="box"/><text x="500" y="55">decision</text>
-    <rect x="610" y="30" width="110" height="40" class="boxa"/><text x="620" y="55">state</text>
-    <rect x="730" y="30" width="60" height="40" class="ln dash"/><text x="740" y="55" class="m">seq+1</text>
-    <text x="10" y="90" class="m">seq 41</text><text x="130" y="90" class="m">42</text><text x="250" y="90" class="m">43 · written before a non-idempotent action runs</text><text x="610" y="90" class="m">46 · whole control state</text>
-    <path d="M400 104 V134" class="lna"/>
-    <text x="410" y="130" class="a">fold · deterministic · no model or executable call</text>
-    <rect x="30" y="160" width="190" height="40" class="box"/><text x="42" y="185">the spine</text>
-    <rect x="250" y="160" width="190" height="40" class="box"/><text x="262" y="185">control state</text>
-    <rect x="470" y="160" width="190" height="40" class="box"/><text x="482" y="185">action execution state</text>
-    <rect x="690" y="160" width="200" height="40" class="box"/><text x="702" y="185">token usage</text>
-    <path d="M400 134 H125 V160 M400 134 H345 V160 M400 134 H565 V160 M400 134 H790 V160" class="ln"/>
-  </svg>
-  <p class="note">Entries (opening, decision, answer, summary) form the spine; <code>state</code> records hold control state. The fold rebuilds both without a model or executable call, and a window chooses what each model call sees without changing the log.</p>
+    <p class="note">Local SQLite is the default, not a requirement. The log runs over any <code>RecordStore</code> you plug in, verified by <code>recordStoreConformance</code>. <code>examples/scale-out</code> runs sessions over a shared Postgres store when you prefer centralized storage.</p>
+  </section>
 
-  <div class="two" style="margin-top:28px">
-    <div>
-      <h2>The id names its slot.</h2>
-<pre>const id = await host.create({ ownerId: 'user-42' });
-<span class="c">// →</span> '<span class="a">43</span>.<span class="a">5580f22fd50b4c8e9a1f3e7d2b6c0a94</span>'
-<span class="c">//   slot 43: its file, so its worker</span>
+  <section>
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+    </div>
+    <h2>Capabilities</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Capability</th>
+          <th>Mechanism</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Hold 50,000 sessions in one process</td>
+          <td>0.2 KB of heap per session once evicted; the log stays on disk</td>
+        </tr>
+        <tr>
+          <td>Recover from a crash mid-action</td>
+          <td><code>action-intent</code> records separate unknown outcomes from calls that never ran</td>
+        </tr>
+        <tr>
+          <td>Reconnect during a streaming turn</td>
+          <td>A bounded in-process event ring resumes the current turn by sequence</td>
+        </tr>
+        <tr>
+          <td>Fork a session at any retained point</td>
+          <td>Copy the log through a sequence number inside the same slot</td>
+        </tr>
+        <tr>
+          <td>Map a client thread id to one session</td>
+          <td><code>host.create({ ownerId, handle })</code> derives the session id from owner and handle</td>
+        </tr>
+        <tr>
+          <td>Kill or replace a worker safely</td>
+          <td>Durable admissions, mid-turn records, <code>host.release(slot)</code>, and deterministic recovery</td>
+        </tr>
+        <tr>
+          <td>Bring your own store</td>
+          <td>Implement <code>RecordStore</code> and verify it with <code>recordStoreConformance</code></td>
+        </tr>
+        <tr>
+          <td>Run recoverable sub-agents</td>
+          <td>Each delegate runs in a durable branch of the parent's session log</td>
+        </tr>
+        <tr>
+          <td>Audit decisions</td>
+          <td>The log records proposals and action outcomes until compaction prunes them; inputs transformed by <code>aroundActionCall</code> appear on the stream and reach the reducer as <code>ran</code></td>
+        </tr>
+        <tr>
+          <td>Select context per model call</td>
+          <td>A window queries the log without rewriting stored history</td>
+        </tr>
+        <tr>
+          <td>Preserve prompt cache across calls</td>
+          <td><code>chatModel</code>'s <code>contextPlacement: 'turnStart'</code> places hook context after the last user text so each call extends the prior prefix</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <canvas class="px sec-art" data-sprite="tape" width="16" height="16" aria-hidden="true"></canvas>
+    </div>
+    <h2>How the log works</h2>
+    <p>Entries (<code>opening</code>, <code>decision</code>, <code>answer</code>, <code>summary</code>) form the spine; <code>state</code> records hold control state. Folding the log rebuilds the spine, control state, action execution state, and token usage deterministically without calling the model or any executable.</p>
+
+    <div class="tape" aria-label="Example sequence of records in a session log">
+      <div class="tape-item">
+        <div class="tape-seq">seq 41</div>
+        <div class="tape-kind">opening</div>
+        <div class="tape-note">turn input</div>
+      </div>
+      <div class="tape-item">
+        <div class="tape-seq">seq 42</div>
+        <div class="tape-kind">decision</div>
+        <div class="tape-note">proposed actions</div>
+      </div>
+      <div class="tape-item commit">
+        <div class="tape-seq">seq 43</div>
+        <div class="tape-kind">action-intent</div>
+        <div class="tape-note">flushed before effect</div>
+      </div>
+      <div class="tape-item">
+        <div class="tape-seq">seq 44</div>
+        <div class="tape-kind">answer</div>
+        <div class="tape-note">action outcome</div>
+      </div>
+      <div class="tape-item">
+        <div class="tape-seq">seq 45</div>
+        <div class="tape-kind">decision</div>
+        <div class="tape-note">final reply</div>
+      </div>
+      <div class="tape-item commit">
+        <div class="tape-seq">seq 46</div>
+        <div class="tape-kind">state</div>
+        <div class="tape-note">control state</div>
+      </div>
+    </div>
+
+    <dl class="kv-grid">
+      <div class="kv-cell">
+        <dt>placement</dt>
+        <dd>The session id names its slot; you map slots to workers.</dd>
+      </div>
+      <div class="kv-cell">
+        <dt>execution</dt>
+        <dd>One mailbox per session serializes turns.</dd>
+      </div>
+      <div class="kv-cell">
+        <dt>state</dt>
+        <dd>Records live in local SQLite or any <code>RecordStore</code>.</dd>
+      </div>
+      <div class="kv-cell">
+        <dt>concurrency</dt>
+        <dd>A newer claim's epoch fences any stale writer.</dd>
+      </div>
+      <div class="kv-cell">
+        <dt>durability</dt>
+        <dd>Immutable slot images publish off the turn path.</dd>
+      </div>
+      <div class="kv-cell">
+        <dt>recovery</dt>
+        <dd>Fold the log from disk and continue.</dd>
+      </div>
+    </dl>
+
+    <div class="two">
+      <div>
+        <h3>Slot-addressed ids</h3>
+        <pre>const id = await host.create({ ownerId: 'user-42' });
+<span class="c">// -> '<span class="a">43</span>.5580f22fd50b4c8e9a1f3e7d2b6c0a94'</span>
+<span class="c">//    slot 43: its file and its worker</span>
 
 const copy = await host.fork(id, { throughSeq: 5 });
-<span class="c">// →</span> '43.4379722f3704e6a8b1c95d2f0e7a3b16'</pre>
-      <p class="note">A user's conversations share a slot, so history is one indexed read, and a fork stays in its source's slot.</p>
-    </div>
-    <div>
-      <h2>Side effects recover safely.</h2>
-      <table>
-        <tr><th>moment</th><th>committed</th></tr>
-        <tr><td>before a non-idempotent action</td><td>call and intent</td></tr>
-        <tr><td>an action settles</td><td>result</td></tr>
-        <tr><td>turn ends, pauses, or aborts</td><td>control state</td></tr>
-      </table>
-      <p class="note">Intents distinguish calls that never ran from calls with unknown outcomes, so recovery never silently repeats a side effect: the model is told the outcome is unknown.</p>
-    </div>
-  </div>
-
-  <hr class="dots">
-
-  <div class="fig"><canvas id="g-tower" class="px" width="16" height="16" role="img" aria-label="a tower with a door"></canvas><p class="kicker">Architecture</p></div>
-  <h2>Four layers, one direction.</h2>
-  <svg viewBox="0 0 920 150" role="img" aria-label="Layers from a request down to bytes: host, loop, log, blobs">
-    <rect x="10" y="10" width="900" height="26" class="box"/><text x="22" y="28">host · durable inboxes, serial mailboxes, fan-out, residency</text>
-    <rect x="10" y="40" width="900" height="26" class="box"/><text x="22" y="58">loop · the model call, actions, hooks, delegates, compaction, the window, recovery</text>
-    <rect x="10" y="70" width="900" height="26" class="box"/><text x="22" y="88">log · SessionLog over any RecordStore: SQLite slot files, search, images, restore</text>
-    <rect x="10" y="100" width="900" height="26" class="box"/><text x="22" y="118">blobs · a byte sink: directory, memory; object storage outside the kernel</text>
-    <text x="22" y="146" class="m">one package · one runtime dependency · core, runtime and the loop import with no storage</text>
-  </svg>
-  <p class="note">The loop runs a <code>Model</code>, <code>{ init, evolve, decide }</code>: the model defines its state as a fold over the spine and makes one decision from it; the loop holds the state and carries the decision out. <code>chat</code> is the default model, built on the loop's primitives. Hooks, gates and <code>Bounds</code> are where you extend and limit it.</p>
-  <p class="note">The host runs many sessions in one process, serial per session and concurrent across sessions. <code>send(id, input)</code> returns the turn's events and its result; <code>subscribe(id, { after })</code> follows a session across turns, and a dropped client resumes the current turn by seq.</p>
-  <p class="note">Two contracts sit under the log: <code>RecordStore</code>, which holds the facts a session is folded from (SQLite ships, and the conformance suite proves a store you write), and <code>Blobs</code>, which receives immutable slot images off the turn path.</p>
-
-  <h2 style="margin-top:36px">Durability stays off the turn path.</h2>
-  <table>
-    <tr><th>layer</th><th>survives</th><th>at risk</th></tr>
-    <tr><td>local volume</td><td>process and container restart: nothing that flushed is lost</td><td>losing the volume</td></tr>
-    <tr><td>immutable slot images</td><td>losing the volume or the node</td><td>records since the last image</td></tr>
-  </table>
-  <p class="note">The host images every changed slot each minute by default (<code>imageEveryMs</code>), and again on <code>release(slot)</code> and <code>close()</code>; the interval sets the recovery point for a lost disk. A new owner restores on first access and images at once, and epochs and lineage stop a stale owner from publishing over a newer image.</p>
-
-  <hr>
-
-  <div class="fig"><canvas id="g-bolt" class="px" width="16" height="16" role="img" aria-label="a lightning bolt"></canvas><p class="kicker">Performance at scale</p></div>
-  <h2>The model dominates latency.</h2>
-  <p>One process holds 50,000 sessions and streams 1,000 concurrent turns over local SQLite WAL at ~110,000 events/s, within 10% of in-memory storage. State reads and writes take under a millisecond at the median; the model's first token takes hundreds.</p>
-  <div class="two">
-    <div>
-      <table>
-        <tr><th>what</th><th>measured</th></tr>
-        <tr><td>heap per session, actor evicted, 50k</td><td class="n hot">0.2 KB</td></tr>
-        <tr><td>heap per session, actor resident, 50k</td><td class="n">5.3 KB</td></tr>
-        <tr><td>events/s, 1,000 in flight · SQLite WAL</td><td class="n">109–112k</td></tr>
-        <tr><td>events/s, 1,000 in flight · memoryStore</td><td class="n">113–124k</td></tr>
-        <tr><td>concurrent WAL writes/s, group-committed</td><td class="n">21,047</td></tr>
-        <tr><td>loop stall, p99, 1,000 in flight</td><td class="n">3.4 ms</td></tr>
-        <tr><td>list 50 of a user's 500 conversations, p99</td><td class="n">347 µs</td></tr>
-        <tr><td>model, time to first token (bench input)</td><td class="n">300–1,500 ms</td></tr>
-      </table>
-    </div>
-    <div>
-      <div class="ladder" role="img" aria-label="Log-scale latency ladder from ten microseconds to one hundred milliseconds">
-        <div class="row"><span>load a session · warm</span><div class="bar" style="width:16%"></div><span class="v">44 µs</span></div>
-        <div class="row"><span>one WAL write · group-committed</span><div class="bar" style="width:17%"></div><span class="v">48 µs</span></div>
-        <div class="row"><span>send → admitted · warm</span><div class="bar" style="width:31%"></div><span class="v">167 µs</span></div>
-        <div class="row"><span>one flush · in a turn</span><div class="bar" style="width:44%"></div><span class="v">565 µs</span></div>
-        <div class="row"><span>load a session · cold</span><div class="bar" style="width:47%"></div><span class="v">785 µs</span></div>
-        <div class="row hot"><span>one network round trip · typical</span><div class="bar" style="width:75%"></div><span class="v">10 ms</span></div>
-        <div class="row"><span>restore a 50 MB slot · directory</span><div class="bar" style="width:83%"></div><span class="v">21 ms</span></div>
-        <div class="row"><span></span><div class="scale"><span>10 µs</span><span>100 µs</span><span>1 ms</span><span>10 ms</span><span>100 ms</span></div><span></span></div>
+<span class="c">// -> '43.4379722f3704e6a8b1c95d2f0e7a3b16'</span></pre>
+        <p class="note">A user's conversations share a slot, so listing history is one indexed read and a fork stays in its source's slot.</p>
       </div>
-      <p class="note">The red bar is a typical 10 ms network round trip. Every per-turn state operation is faster.</p>
+      <div>
+        <h3>Side-effect commit points</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Moment</th>
+              <th>Committed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Before a non-idempotent action</td>
+              <td>Call and <code>action-intent</code></td>
+            </tr>
+            <tr>
+              <td>When an action settles</td>
+              <td>Result</td>
+            </tr>
+            <tr>
+              <td>Turn ends, pauses, or aborts</td>
+              <td>Control state</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="note">Recovery never silently repeats a non-idempotent side effect: an open intent tells the model the outcome is unknown.</p>
+      </div>
     </div>
-  </div>
-  <p class="caption">Measured on an Apple M2 Pro (12 cores, 32 GB, Bun 1.4.2) with scripted models and no network; medians unless marked. The 1,000-turn streaming rows run at zero model latency (221k events; 1,000 WAL sessions created in 26 ms), and <code>callModel</code> overhead sits at 1.4–1.6× raw iteration. Each session in the host bench holds one completed turn; pre-model overhead holds flat at ~333 µs from 1,000 to 10,000 spine entries. See <code>examples/one-log-host</code>.</p>
+  </section>
 
-  <hr class="dots">
+  <section>
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <canvas class="px sec-art" data-sprite="tower" width="16" height="16" aria-hidden="true"></canvas>
+    </div>
+    <h2>Architecture and durability</h2>
+    <p>One package, one runtime dependency. The primitives (<code>core</code>, <code>runtime</code>, and <code>loop</code>) import with no storage dependency.</p>
 
-  <p class="kicker">Scope</p>
-  <p>Roke runs individual sessions, not a fleet control plane. Routers, leases, placement, schedulers, transports, credentials, MCP, skills, observability, and evaluation stay outside the kernel.</p>
+    <div class="layers">
+      <div class="layer-row">
+        <div class="layer-name">host</div>
+        <div class="layer-desc">Durable inboxes, serial mailboxes, SSE fan-out, replay ring, and slot residency.</div>
+      </div>
+      <div class="layer-row">
+        <div class="layer-name">loop</div>
+        <div class="layer-desc">Model calls, action execution, hooks, guards, delegates, compaction, windows, and recovery.</div>
+      </div>
+      <div class="layer-row">
+        <div class="layer-name">log</div>
+        <div class="layer-desc"><code>SessionLog</code> over any <code>RecordStore</code>: SQLite slot files, search, change feed, images, and restore.</div>
+      </div>
+      <div class="layer-row">
+        <div class="layer-name">blobs</div>
+        <div class="layer-desc">Byte sink for immutable slot images (directory or memory in-package; object storage outside).</div>
+      </div>
+    </div>
+
+    <p>The loop runs a <code>Model</code> (<code>{ init, evolve, decide }</code>): the model defines its state as a fold over the spine and returns one decision at a time. <code>chat</code> is the default model, built on the loop's primitives. The host runs many sessions per process, serial per session and concurrent across sessions.</p>
+
+    <h3>Durability off the turn path</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>Survives</th>
+          <th>At risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Local volume</td>
+          <td>Process and container restarts; nothing flushed is lost</td>
+          <td>Losing the volume</td>
+        </tr>
+        <tr>
+          <td>Immutable slot images</td>
+          <td>Losing the volume or the node</td>
+          <td>Records written since the last image</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="note">By default the host images changed slots every minute (<code>imageEveryMs</code>), and again on <code>release(slot)</code> and <code>close()</code>. A new owner restores on first access and images immediately; epochs and lineage stop a stale owner from publishing over a newer image.</p>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <canvas class="px sec-art" data-sprite="bolt" width="16" height="16" aria-hidden="true"></canvas>
+    </div>
+    <h2>Benchmarks</h2>
+    <p>One process holds 50,000 sessions and streams 1,000 concurrent turns over local SQLite WAL at ~110,000 events/s, within 10% of in-memory storage. State reads and writes sit under a millisecond at the median while the model's first token takes hundreds.</p>
+
+    <div class="two">
+      <div>
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th class="num">Measured</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Heap per session, evicted (50k)</td>
+              <td class="num signal">0.2 KB</td>
+            </tr>
+            <tr>
+              <td>Heap per session, resident (50k)</td>
+              <td class="num">5.3 KB</td>
+            </tr>
+            <tr>
+              <td>Events/s, 1,000 in flight (SQLite WAL)</td>
+              <td class="num">109-112k</td>
+            </tr>
+            <tr>
+              <td>Events/s, 1,000 in flight (memoryStore)</td>
+              <td class="num">113-124k</td>
+            </tr>
+            <tr>
+              <td>Concurrent WAL writes/s, group-committed</td>
+              <td class="num">21,047</td>
+            </tr>
+            <tr>
+              <td>Event-loop stall, p99 (1,000 in flight)</td>
+              <td class="num">3.4 ms</td>
+            </tr>
+            <tr>
+              <td>List 50 of 500 user sessions, p99</td>
+              <td class="num">347 us</td>
+            </tr>
+            <tr>
+              <td>Model time to first token (bench input)</td>
+              <td class="num">300-1,500 ms</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <div class="ladder" role="img" aria-label="Log-scale latency comparison from 10 microseconds to 100 milliseconds">
+          <div class="ladder-row">
+            <span class="ladder-label">Load session (warm)</span>
+            <div class="ladder-track"><div class="ladder-bar" style="width:16%"></div></div>
+            <span class="ladder-val">44 us</span>
+          </div>
+          <div class="ladder-row">
+            <span class="ladder-label">WAL write (group-commit)</span>
+            <div class="ladder-track"><div class="ladder-bar" style="width:17%"></div></div>
+            <span class="ladder-val">48 us</span>
+          </div>
+          <div class="ladder-row">
+            <span class="ladder-label">Send to admitted (warm)</span>
+            <div class="ladder-track"><div class="ladder-bar" style="width:31%"></div></div>
+            <span class="ladder-val">167 us</span>
+          </div>
+          <div class="ladder-row">
+            <span class="ladder-label">Flush during turn</span>
+            <div class="ladder-track"><div class="ladder-bar" style="width:44%"></div></div>
+            <span class="ladder-val">565 us</span>
+          </div>
+          <div class="ladder-row">
+            <span class="ladder-label">Load session (cold)</span>
+            <div class="ladder-track"><div class="ladder-bar" style="width:47%"></div></div>
+            <span class="ladder-val">785 us</span>
+          </div>
+          <div class="ladder-row signal">
+            <span class="ladder-label">Network round trip (typical)</span>
+            <div class="ladder-track"><div class="ladder-bar" style="width:75%"></div></div>
+            <span class="ladder-val">10 ms</span>
+          </div>
+          <div class="ladder-row">
+            <span class="ladder-label">Restore 50 MB slot (dir)</span>
+            <div class="ladder-track"><div class="ladder-bar" style="width:83%"></div></div>
+            <span class="ladder-val">21 ms</span>
+          </div>
+          <div class="ladder-row">
+            <span></span>
+            <div class="ladder-scale"><span>10us</span><span>100us</span><span>1ms</span><span>10ms</span><span>100ms</span></div>
+            <span></span>
+          </div>
+        </div>
+        <p class="note">The red bar marks a typical 10 ms network round trip. Every per-turn state operation is faster.</p>
+      </div>
+    </div>
+
+    <p class="note">Measured on an Apple M2 Pro (12 cores, 32 GB, Bun 1.4.2) with scripted models and no network; medians unless marked. The 1,000-turn streaming rows run at zero model latency (221k events; 1,000 WAL sessions created in 26 ms), and <code>callModel</code> overhead sits at 1.4-1.6x raw iteration. Pre-model overhead holds flat at ~333 us from 1,000 to 10,000 spine entries. See <code>examples/one-log-host</code>.</p>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+    </div>
+    <h2>Scope</h2>
+    <p>Roke runs individual sessions, not a fleet control plane. Routers, leases, placement, schedulers, transports, credentials, MCP, skills, observability, and evaluation stay outside the kernel.</p>
+  </section>
 
   <footer>
-    <span>Roke · durable execution kernel</span>
-    <span><a href="concept.html">Concept</a> · <a href="usage.html">Usage</a></span>
+    <span>Roke (Apache-2.0)</span>
+    <div class="links">
+      <a href="index.html">Overview</a>
+      <a href="concept.html">Concept</a>
+      <a href="usage.html">Usage</a>
+    </div>
   </footer>
 
 </div>
-
-<script>
-  // One-bit figures painted from legends. '#' ink, '.' paper, ':' dithered shallows.
-  (function () {
-    const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#111';
-    function paint(id, rows) {
-      const el = document.getElementById(id);
-      if (!el) { return; }
-      const ctx = el.getContext('2d');
-      ctx.fillStyle = ink;
-      rows.forEach((row, y) => {
-        for (let x = 0; x < row.length; x++) {
-          const ch = row[x];
-          if (ch === '#' || (ch === ':' && (x + y) % 2 === 0)) { ctx.fillRect(x, y, 1, 1); }
-        }
-      });
-    }
-    paint('isle', [
-      '................................................',
-      '................................................',
-      '..................::::::::......................',
-      '...............::::......::::...................',
-      '.............:::............:::.................',
-      '...........:::....######......:::...............',
-      '..........::....##########......::..............',
-      '.........::....####....####......::.............',
-      '........::....###..####..###......::............',
-      '........::...###..######..###......::...........',
-      '.......::....##..########..##.......::..........',
-      '.......::....##..########..##.......::..........',
-      '.......::....###..######..###.......::..........',
-      '........::....###..####..###.......::...........',
-      '........::.....####....####........::...........',
-      '.........::......########.........::............',
-      '.........::.......................::............',
-      '..........::......................::............',
-      '..........::....##########.......::.............',
-      '...........::...#........#......::..............',
-      '...........::...#.######.#.....::...............',
-      '............::..#.#....#.#....::................',
-      '............::..#.#.##.#.#...::.................',
-      '.............::.#.#....#.#..::..................',
-      '..............::##########.::...................',
-      '...............::.........::....................',
-      '................::::....::::....................',
-      '...................::::::.......................',
-      '................................................',
-      '................................................',
-      '................................................',
-      '....................................#...........',
-      '....................................##..........',
-      '....................................###.........',
-      '....................................#...........',
-      '.................................#########......',
-      '..................................#######.......',
-      '...............:::::............................',
-      '...........::::.....:::::.......................',
-      '................................................',
-      '................................................',
-      '.........................:::::::................',
-      '......................:::.......:::.............',
-      '................................................',
-      '................................................',
-      '................................................',
-      '................................................',
-      '................................................',
-    ]);
-    paint('g-scroll', [
-      '................',
-      '..############..',
-      '.#............#.',
-      '.#.##########.#.',
-      '.#............#.',
-      '..#####.......#.',
-      '......#.######..',
-      '......#.#.......',
-      '......#.#.......',
-      '......#.######..',
-      '......#......#..',
-      '......#.####.#..',
-      '......#......#..',
-      '......########..',
-      '................',
-      '................',
-    ]);
-    paint('g-tape', [
-      '................',
-      '.####......####.',
-      '#....#....#....#',
-      '#.##.#....#.##.#',
-      '#....#....#....#',
-      '.####......####.',
-      '..#..........#..',
-      '..#..........#..',
-      '..############..',
-      '..#..#....#..#..',
-      '..#..#....#..#..',
-      '..############..',
-      '................',
-      '....########....',
-      '....#......#....',
-      '................',
-    ]);
-    paint('g-tower', [
-      '................',
-      '....#.#.#.#.....',
-      '....#######.....',
-      '....#.....#.....',
-      '....#.###.#.....',
-      '....#.#.#.#.....',
-      '....#.###.#.....',
-      '....#.....#.....',
-      '..###########...',
-      '..#.........#...',
-      '..#..#####..#...',
-      '..#..#...#..#...',
-      '..#..#...#..#...',
-      '..#..#.#.#..#...',
-      '..#..#...#..#...',
-      '..###########...',
-    ]);
-    paint('g-bolt', [
-      '................',
-      '.........##.....',
-      '........##......',
-      '.......##.......',
-      '......##........',
-      '.....#######....',
-      '....#######.....',
-      '.........##.....',
-      '........##......',
-      '.......##.......',
-      '......##........',
-      '.....##.........',
-      '....##..........',
-      '...#............',
-      '................',
-      '................',
-    ]);
-    paint('g-boat', [
-      '................',
-      '.......#........',
-      '.......##.......',
-      '.......###......',
-      '.......####.....',
-      '.......#####....',
-      '.......######...',
-      '.......#######..',
-      '.......#........',
-      '.......#........',
-      '..#############.',
-      '...###########..',
-      '....#########...',
-      '................',
-      '....::::::::....',
-      '..::::::::::::..',
-    ]);
-  })();
-</script>
+<script src="pixel.js"></script>
 </body>
 </html>
