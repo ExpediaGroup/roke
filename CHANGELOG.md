@@ -7,6 +7,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `sqliteStore`: read `PRAGMA user_version`, `sqlite_master` table count, and `PRAGMA page_size` in
+  one deferred read transaction when opening a slot file so two processes initializing a brand-new
+  slot concurrently cannot observe `version === 0` beside newly created tables and raise a false
+  `SLOT_SCHEMA_MISMATCH`.
+
 ## [0.1.0]
 
 Initial open-source release of `roke`, the durable execution kernel for decision loops that outlive

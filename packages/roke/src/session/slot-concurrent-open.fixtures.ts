@@ -67,6 +67,19 @@ else if (mode === 'write') {
 
   process.stdout.write(JSON.stringify(epochs));
 }
+else if (mode === 'fresh') {
+  const slots = Number(rounds);
+  const store = sqliteStore({ dir, slots });
+
+  try {
+    for (let slot = 0; slot < slots; ++slot) {
+      await store.changes(slot, { after: 0 });
+    }
+  }
+  finally {
+    store.closeHandles();
+  }
+}
 else {
   throw new Error(`unknown mode: ${mode}`);
 }

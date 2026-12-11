@@ -110,34 +110,36 @@ const PRAGMAS = `
 /** A half-made or foreign file is not new: it is closed untouched and refused. */
 function openSlotFile(path: string): Database {
   const db = new Database(path);
-  const version = db.getOnce<{ user_version: number }, []>('PRAGMA user_version')!.user_version;
-  const tables = db.getOnce<{ count: number }, []>('SELECT COUNT(*) AS count FROM sqlite_master')!.count;
-  const pageSize = db.getOnce<{ page_size: number }, []>('PRAGMA page_size')!.page_size;
 
-  if (version !== SLOT_SCHEMA_VERSION && (version !== 0 || tables > 0)) {
-    db.close();
+  try {
+    // Read version, table count and page size in one snapshot: without a read transaction, a
+    // concurrent process committing SLOT_SCHEMA between the first two queries leaves version === 0
+    // beside tables > 0 and triggers a false SLOT_SCHEMA_MISMATCH.
+    const { version, tables, pageSize } = db.inTransaction(() => ({
+      version: db.getOnce<{ user_version: number }, []>('PRAGMA user_version')!.user_version,
+      tables: db.getOnce<{ count: number }, []>('SELECT COUNT(*) AS count FROM sqlite_master')!.count,
+      pageSize: db.getOnce<{ page_size: number }, []>('PRAGMA page_size')!.page_size,
+    }), { deferred: true });
 
-    throw SessionErrors.SLOT_SCHEMA_MISMATCH.create(
-      `slot file ${path} is at schema version ${version}; this kernel reads only version ${SLOT_SCHEMA_VERSION}. Delete the file and any image of it so the slot is rebuilt`,
-      { path, found: version, expected: SLOT_SCHEMA_VERSION },
-    );
-  }
+    if (version !== SLOT_SCHEMA_VERSION && (version !== 0 || tables > 0)) {
+      throw SessionErrors.SLOT_SCHEMA_MISMATCH.create(
+        `slot file ${path} is at schema version ${version}; this kernel reads only version ${SLOT_SCHEMA_VERSION}. Delete the file and any image of it so the slot is rebuilt`,
+        { path, found: version, expected: SLOT_SCHEMA_VERSION },
+      );
+    }
 
-  if (version === SLOT_SCHEMA_VERSION && pageSize !== SLOT_PAGE_SIZE) {
-    db.close();
+    if (version === SLOT_SCHEMA_VERSION && pageSize !== SLOT_PAGE_SIZE) {
+      throw SessionErrors.SLOT_SCHEMA_MISMATCH.create(
+        `slot file ${path} has ${pageSize}-byte pages; this kernel reads only ${SLOT_PAGE_SIZE}-byte pages. Delete the file and any image of it so the slot is rebuilt`,
+        { path, foundPageSize: pageSize, expectedPageSize: SLOT_PAGE_SIZE },
+      );
+    }
 
-    throw SessionErrors.SLOT_SCHEMA_MISMATCH.create(
-      `slot file ${path} has ${pageSize}-byte pages; this kernel reads only ${SLOT_PAGE_SIZE}-byte pages. Delete the file and any image of it so the slot is rebuilt`,
-      { path, foundPageSize: pageSize, expectedPageSize: SLOT_PAGE_SIZE },
-    );
-  }
+    db.exec(PRAGMAS);
 
-  db.exec(PRAGMAS);
-
-  if (version === 0) {
-    // Acquire the write lock before re-checking user_version so two processes opening a brand-new
-    // slot file simultaneously do not both run SLOT_SCHEMA against the same database.
-    try {
+    if (version === 0) {
+      // Acquire the write lock before re-checking user_version so two processes opening a brand-new
+      // slot file simultaneously do not both run SLOT_SCHEMA against the same database.
       db.inTransaction(() => {
         const current = db.getOnce<{ user_version: number }, []>('PRAGMA user_version')!.user_version;
 
@@ -147,13 +149,13 @@ function openSlotFile(path: string): Database {
         }
       });
     }
-    catch (error) {
-      db.close();
-      throw error;
-    }
-  }
 
-  return db;
+    return db;
+  }
+  catch (error) {
+    db.close();
+    throw error;
+  }
 }
 
 type ConversationRow = LineageColumns & {

@@ -10,8 +10,8 @@ const CHILD = join(import.meta.dir, 'slot-concurrent-open.fixtures.ts');
 /** Enough opens that two processes meet on the file's lock without a wait. */
 const ROUNDS = 200;
 
-function spawnChild(dir: string, mode: 'open' | 'write' = 'open') {
-  return Bun.spawn(['bun', 'run', CHILD, dir, String(ROUNDS), mode], { stdout: mode === 'write' ? 'pipe' : 'ignore', stderr: 'pipe' });
+function spawnChild(dir: string, mode: 'open' | 'write' | 'fresh' = 'open', rounds = ROUNDS) {
+  return Bun.spawn(['bun', 'run', CHILD, dir, String(rounds), mode], { stdout: mode === 'write' ? 'pipe' : 'ignore', stderr: 'pipe' });
 }
 
 async function outcomeOf(child: ReturnType<typeof spawnChild>): Promise<{ code: number | null; stdout: string; stderr: string }> {
@@ -62,6 +62,27 @@ describe('two processes over one slot file', () => {
 
       expect(epochs.length).toBe(ROUNDS * 2);
       expect(new Set(epochs).size).toBe(epochs.length);
+    }
+    finally {
+      for (const child of children) {
+        child.kill();
+      }
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test('initialize many fresh slot files at once without a false schema mismatch', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'roke-concurrent-fresh-'));
+    const slots = 50;
+    const children = [spawnChild(dir, 'fresh', slots), spawnChild(dir, 'fresh', slots)];
+
+    try {
+      const results = await Promise.all(children.map(outcomeOf));
+
+      expect(results.map(({ code, stderr }) => ({ code, stderr }))).toEqual([
+        { code: 0, stderr: '' },
+        { code: 0, stderr: '' },
+      ]);
     }
     finally {
       for (const child of children) {
