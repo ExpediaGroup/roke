@@ -346,11 +346,16 @@ and `kind`.
 The model's state is the model's alone. What hooks, guards and extensions keep about a session
 (spend, quotas, ids the executables created, export totals) is `sessionState`: `openHarness({
 initialSessionState, sessionReducer })` folds it from executed actions. Each reduced answer saves
-its checkpoint within the record cap. Keep the state small to leave room for the answer. The
-turn also saves it through compaction. The model never sees it. Hooks read `ctx.sessionState`.
+its checkpoint within the record cap. Keep the state small to leave room for the answer. If
+the reducer throws or its checkpoint cannot be recorded, the turn fails with the known answer
+and the previous state. The turn also saves the state through compaction. The model never sees
+it. Hooks read `ctx.sessionState`.
+
 For parallel calls, a side effect can commit before an earlier call finishes. Events and
 `afterActionExecution` hooks arrive in proposal order, each hook seeing its own settlement
-snapshot, including the results recorded before it.
+snapshot, including the results recorded before it. If the second call finishes first, the
+first hook sees both results and the second sees only its own. Counters and `sessionState`
+can therefore move backwards between hooks.
 
 The ask is frozen, `executables` and `data` are copies, and `state` is the model's
 own object, which may be mutable, as `transcript` is. It carries `state`, `executables` (after

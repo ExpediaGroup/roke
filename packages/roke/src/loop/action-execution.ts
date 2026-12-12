@@ -39,6 +39,7 @@ import type {
 } from '../core/index.js';
 import { CoreErrors, clip, deriveContext, eventsFor, prepareRecord, toRuntimeError } from '../core/index.js';
 import type { LoopState, ExecutableContext } from '../runtime/index.js';
+import type { SessionWriter } from '../session/index.js';
 import {
   answerBody,
   merge,
@@ -69,8 +70,14 @@ type Refusal =
   /** Too deep, or a `__proto__` key: what a parsed JSON value can still carry that the writer refuses. */
   | { readonly kind: 'unrecordable'; readonly error: RokeError };
 
-function isUnrecordable(error: unknown): error is RokeError {
-  return CoreErrors.RECORD_TOO_DEEP.is(error) || (CoreErrors.VALIDATION_FAILED.is(error) && error.details?.reason === '__proto__ key');
+function isUnrecordableOutput(error: unknown): error is RokeError {
+  if (!CoreErrors.RECORD_TOO_DEEP.is(error) && !(CoreErrors.VALIDATION_FAILED.is(error) && error.details?.reason === '__proto__ key')) {
+    return false;
+  }
+
+  const path = error.details?.path;
+
+  return typeof path === 'string' && path.startsWith('output');
 }
 
 function refusalOf(spine: AnswerWriter, answer: Answer): Refusal | undefined {
@@ -84,7 +91,7 @@ function refusalOf(spine: AnswerWriter, answer: Answer): Refusal | undefined {
       return { kind: 'too-large', error };
     }
 
-    if (isUnrecordable(error)) {
+    if (isUnrecordableOutput(error)) {
       return { kind: 'unrecordable', error };
     }
 
@@ -509,9 +516,9 @@ interface ExecuteFields {
   /** Appended in place, so a caller the batch throws out of still holds one result per unsuspended plan. */
   results?: Answer[];
   pending?: unknown[];
+  defer?: boolean;
 }
 
-/** With neither, the results are only collected: a handoff's stays out of the spine unless it fails. */
 export type ExecuteActionPlansOptions = ExecuteFields & (SpineSource | { readonly spine?: never; readonly records?: never });
 
 /** The own re-entry of a call: a pause on the one call whose body unwound. */
@@ -726,6 +733,55 @@ function startActionStream(
   return { plan, executionId, stream, startedAt, handed };
 }
 
+function checkpointAnswer(
+  records: SessionWriter,
+  state: ExecuteFields['state'],
+  executed: ExecutedAction,
+  checked: Recorded,
+  results: Answer[],
+): Recorded {
+  let recorded = checked;
+  let failure: { error: unknown } | undefined;
+
+  function write(answer: Answer, sessionState?: JsonObject): void {
+    try {
+      if (sessionState === undefined) {
+        records.answer(answer);
+        return;
+      }
+
+      records.append({ ...answerBody(answer), sessionState });
+    }
+    catch (error) {
+      if (records.open.has(answer.actionId)) {
+        throw error;
+      }
+
+      // The index can throw after the answer and checkpoint have both landed.
+      failure = { error };
+    }
+  }
+
+  try {
+    state.dispatch(executed, function (next) {
+      const writer = { answer: (answer: Answer) => write(answer, next as JsonObject) };
+      recorded = answerWithinCap(writer, checked.answered, executed.actionName);
+    });
+  }
+  catch (error) {
+    recorded = answerWithinCap({ answer: write }, checked.answered, executed.actionName);
+    failure = { error };
+  }
+
+  results.push(recorded.answered);
+
+  if (failure) {
+    throw failure.error;
+  }
+
+  return checked.notJson === undefined ? recorded : { ...recorded, notJson: checked.notJson };
+}
+
 function recordAnswer(options: ExecuteActionPlansOptions, started: StartedActionStream, measured: Measured, results: Answer[]): Recorded {
   const { records, state, config } = options;
   const { plan, handed } = started;
@@ -733,9 +789,15 @@ function recordAnswer(options: ExecuteActionPlansOptions, started: StartedAction
   const { action, executable } = plan;
   const within = bounded(measured.answer, measured.bytes, config.maxOutputBytes);
 
-  if (!state.reduces || !records) {
-    const recorded = answerWithinCap(spine, within, action.name);
-    results.push(recorded.answered);
+  // A successful handoff stays open until the reviewer answers it.
+  const deferred = options.defer && within.status === 'success';
+
+  if (deferred || !state.reduces || !records) {
+    const recorded = answerWithinCap(deferred ? undefined : spine, within, action.name);
+
+    if (!deferred) {
+      results.push(recorded.answered);
+    }
 
     if (state.reduces) {
       state.dispatch(executedAction(executable, action, recorded.answered.status, measured.bytes, handed.ran));
@@ -745,25 +807,13 @@ function recordAnswer(options: ExecuteActionPlansOptions, started: StartedAction
   }
 
   // A structured output can become an error at the record boundary. Decide its status before reducing once.
-  const checked = within.output !== null && typeof within.output === 'object' && within.status === 'success'
+  const checked: Recorded = within.output !== null && typeof within.output === 'object' && within.status === 'success'
     ? answerWithinCap({ answer: (answer) => { prepareRecord(answerBody(answer)); } }, within, action.name)
     : { answered: within };
 
-  try {
-    state.dispatch(executedAction(executable, action, checked.answered.status, measured.bytes, handed.ran));
-  }
-  catch (error) {
-    // A refused reduction cannot turn a known side effect into an unknown one.
-    results.push(answerWithinCap(records, checked.answered, action.name).answered);
-    throw error;
-  }
+  const executed = executedAction(executable, action, checked.answered.status, measured.bytes, handed.ran);
 
-  const sessionState = state.sessionState as JsonObject;
-  const writer = { answer: (answer: Answer) => records.append({ ...answerBody(answer), sessionState }) };
-  const recorded = answerWithinCap(writer, checked.answered, action.name);
-  results.push(recorded.answered);
-
-  return checked.notJson === undefined ? recorded : { ...recorded, notJson: checked.notJson };
+  return checkpointAnswer(records, state, executed, checked, results);
 }
 
 type Terminal = ExecutionCompletedEvent | ExecutionFailedEvent | ControlSuspendedEvent;
@@ -911,7 +961,9 @@ export async function* executeActionPlans(options: ExecuteActionPlansOptions): A
       yield* settleActionEvent(options, entry, event, results);
     }
 
-    yield* noteRecords(ctx, await records?.flush('batch-settled')); // crash-matrix: result flush
+    if (!options.defer) {
+      yield* noteRecords(ctx, await records?.flush('batch-settled')); // crash-matrix: result flush
+    }
 
     return { suspended };
   }

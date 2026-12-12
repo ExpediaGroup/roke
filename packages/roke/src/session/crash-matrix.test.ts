@@ -608,6 +608,27 @@ function deferring(execute: () => Promise<string>): Executable {
   return createExecutable({ name: 'probe', kind: 'action', description: 'Hands off.', schema: z.object({}), suspend: { willSuspend: () => ({ mode: 'defer' as const, value: 'handing off' }) }, execute });
 }
 
+test('a failed handoff keeps its actual error when the reducer checkpoint is refused', async () => {
+  const dir = mkdtempSync(join(root, 'refused-defer-'));
+  const sessionId = await freshSession(dir);
+  const harness = await harnessOver(dir, { at: 'step' }, {
+    model: scriptedModel([[call('probe', 'tu-1')]], []),
+    executables: [deferring(async () => { throw new Error('offline'); })],
+    initialSessionState: { count: 0 },
+    sessionReducer: () => ({ count: 1n }),
+  });
+
+  expect(await endsInFailure(harness.turn({ input: 'go', sessionId, ownerId: 'u1' }))).toBe(true);
+  await harness.close();
+
+  const reopened = new SessionLog(sqliteStore({ dir, slots: 1 }));
+  const fold = await foldAgreed(reopened, sessionId);
+  expect(fold?.entries.at(-1)).toMatchObject({ kind: 'answer', status: 'error', output: { message: expect.stringContaining('offline') } });
+  expect(fold?.state?.sessionState).toEqual({ count: 0 });
+  expect(fold?.actionExecution).toEqual({ kind: 'idle' });
+  reopened.store.closeHandles();
+});
+
 const AWAITING: Shape = { roles: ['user', 'assistant'], actionExecution: { kind: 'awaiting-resume', actionIds: ['tu-1'] }, state: true };
 const DEFER_FAILED: Shape = { roles: ['user', 'assistant', 'user'], actionExecution: { kind: 'idle' }, state: false };
 

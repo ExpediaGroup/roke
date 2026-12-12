@@ -532,8 +532,10 @@ attempt count, and the settled ids, each with its stored `TurnResult` while the 
 settlement. An admission names the session it was addressed to, and the fold ignores one
 addressed elsewhere, so a fork's copies owe nothing.
 
-When a session reducer runs, its answer record carries the resulting `sessionState`. The fold
-updates that field alone. Hooks recover it even before the first turn commits its `state`.
+The loop installs the reducer's next `sessionState` only after staging it with the answer.
+If reduction or checkpoint validation fails, the loop stages the known answer alone and fails
+the turn with the previous state. The fold updates only `sessionState` from a checkpoint.
+Hooks recover it even before the first turn commits its `state`.
 The answer's spine entry omits the checkpoint, so it reaches neither the model nor its index.
 
 The live spine tracks the lowest creating sequence as entries arrive and recomputes it while

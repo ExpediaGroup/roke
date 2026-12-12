@@ -16,7 +16,6 @@
 
 import type {
   Answer,
-  JsonObject,
   ControlSuspendedEvent,
   GatedCall,
   RecordedAction,
@@ -26,7 +25,6 @@ import type {
 } from '../core/index.js';
 import { CoreErrors, eventsFor } from '../core/index.js';
 import type { SuspendDetails } from '../core/index.js';
-import { answerBody } from '../runtime/index.js';
 import type { ExecutableContext } from '../runtime/index.js';
 import { rejectAction, resolveActionBatch, executeActionPlans, unansweredResult } from './action-execution.js';
 import { errorAnswer } from './answer.js';
@@ -151,7 +149,7 @@ export async function* runActionPhase(options: ActionPhaseOptions): AsyncGenerat
   let started: readonly ActionPlan[] = [];
   let rejected: Answer[] = [];
   const results: Answer[] = [];
-  // Staged answers outside `results`: a handoff's, or re-entries the batch superseded.
+  // Staged answers for re-entries the batch superseded.
   let settled: Answer[] = [];
   const pending: unknown[] = [];
 
@@ -234,12 +232,9 @@ export async function* runActionPhase(options: ActionPhaseOptions): AsyncGenerat
       yield* noteRecords(ctx, await records?.flush(batchReason(intentSeq))); // crash-matrix: defer
 
       const deferPlan = { ...batch.plan, intentSeq };
-      // Not staged unless the handoff fails, so kept apart from the staged `results`.
-      const handoff: Answer[] = [];
       started = [deferPlan];
-      const deferred = yield* executeActionPlans({ plans: [deferPlan], config, state, hooks, hookCtx, ctx, results: handoff });
+      const deferred = yield* executeActionPlans({ plans: [deferPlan], config, state, hooks, hookCtx, ctx, results, defer: true, ...sourceOf(resolveCtx) });
       const asks = deferred.suspended.map(rejectedDeferAsk);
-      const deferredResults = [...handoff, ...asks.map((ask) => ask.result)];
 
       // A consumer that leaves at a warning gets the handoff answered as any call that may have run.
       for (const ask of asks) {
@@ -247,15 +242,8 @@ export async function* runActionPhase(options: ActionPhaseOptions): AsyncGenerat
       }
 
       // A failed handoff body continues instead of suspending, so resume never fires for a call that never completed.
-      if (deferredResults.some((result) => result.status === 'error')) {
-        if (records && state.reduces && handoff[0]) {
-          records.append({ ...answerBody(handoff[0]), sessionState: state.sessionState as JsonObject });
-        }
-        else {
-          answerAll(spine, deferredResults);
-        }
-
-        settled = deferredResults;
+      if (results.length > 0 || asks.length > 0) {
+        answerAll(spine, asks.map((ask) => ask.result));
         closed = true;
         yield* noteRecords(ctx, await records?.flush('result')); // crash-matrix: defer body failed
 

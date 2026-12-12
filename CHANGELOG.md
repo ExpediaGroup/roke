@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- If a reducer returns state that cannot be recorded, the turn fails with the known action
+  result and the last valid state. This also preserves the original error of a failed handoff.
+
 ## [0.1.2]
 
 ### Added

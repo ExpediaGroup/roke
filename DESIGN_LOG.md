@@ -398,7 +398,9 @@ harness gives the loop a store, tools and hooks, and the result is an agent, the
 suite asserts the state folded live equals the state rebuilt from the final spine. The loop's own
 reducer state is `sessionState`. A reduced answer carries the resulting state in its record,
 outside the model's spine, so every commit that saves the answer also saves its effect on guards
-and hooks. The turn's `state` keeps that checkpoint through compaction. The pin is the open's: a turn opens
+and hooks. The loop stages the answer with the checkpoint before installing the reduction.
+Otherwise a refused checkpoint would also break the final save of the known answer. The
+turn's `state` keeps the last accepted checkpoint through compaction. The pin is the open's: a turn opens
 under `model.identity`, `'none'` being a pin too, a session is pinned at its first `state` record,
 and a mismatch fails `MODEL_MISMATCH` before anything is claimed.
 

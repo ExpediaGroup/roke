@@ -167,6 +167,20 @@ describe('LoopState', () => {
       expect(state.sessionState.count).toBe(1);
     });
 
+    test('dispatch installs the next state only after staging accepts it', () => {
+      const state = new LoopState<CounterState>({ count: 1 }, counterReducer);
+      const before = state.snapshot();
+
+      expect(() => state.dispatch({ type: 'increment' }, (next) => {
+        expect(next.count).toBe(2);
+        expect(state.sessionState.count).toBe(1);
+        throw new Error('refused');
+      })).toThrow('refused');
+      expect(state.snapshot()).toBe(before);
+      state.dispatch({ type: 'increment' });
+      expect(state.sessionState.count).toBe(2);
+    });
+
     test('reducer receives current state and action', () => {
       const state = new LoopState<CounterState>({ count: 5 }, counterReducer);
       state.dispatch({ type: 'add', amount: 10 });
