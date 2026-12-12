@@ -68,7 +68,7 @@ Roke's documentation is written for both human engineers and coding agents:
 | If you are an agent… | Start here |
 |---|---|
 | **Building an app, SDK, or integration on `roke`** | [`packages/roke/AGENTS.md`](packages/roke/AGENTS.md) → [`packages/roke/README.md`](packages/roke/README.md) ("I want to…" task index, hook table, and conformance suites `modelConformance`, `recordStoreConformance`, `hostConformance`) |
-| **Looking for a reference pattern** | [`examples/README.md`](examples/README.md) (`recipes`, `one-log-host`, `simple-server`, `scale-out`, `tool-reconciliation`, `code-mode`, `observability`, `mcp-tools`, `action-policy`, `compaction-strategies`, `input-framing`) |
+| **Looking for a reference pattern** | [`examples/README.md`](examples/README.md) (`recipes`, `one-log-host`, `simple-server`, `scale-out`, `tool-reconciliation`, [`flight-watch`](examples/flight-watch/README.md), `code-mode`, `observability`, `mcp-tools`, `action-policy`, `compaction-strategies`, `input-framing`) |
 | **Contributing to this repository** | [`AGENTS.md`](AGENTS.md) (symlinked to [`CLAUDE.md`](CLAUDE.md)), [`docs/axioms.md`](docs/axioms.md), [`docs/non-goals.md`](docs/non-goals.md), and [`ARCHITECTURE.md`](ARCHITECTURE.md) |
 
 ## Run from the repository

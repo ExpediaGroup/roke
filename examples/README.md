@@ -7,6 +7,8 @@ bun run example simple-server        # chat with the kernel in a browser (script
 bun run example cli                  # a terminal REPL over a harness; --model local:<id>, --resume <id>, --events
 bun run example scale-out            # routed SQLite slots and a shared Postgres under docker compose: restart, crash, move a slot
 bun run example tool-reconciliation  # a charge tool killed at each point and recovered: looked up by key, charged once
+bun run example flight-watch --ui    # kill a worker, recover a pending approval and fork the watch
+bun run example flight-watch --offline --pause  # resume a Psychoscript fare watcher, then approve or deny a simulated booking
 bun run example code-mode            # durable Code Mode as a non-chat Model: JS scripts replayed from the session fold
 bun run example process-model        # a non-chat Model: a deterministic sensor-triage rule driving openHarness
 bun run example action-policy        # source x sink x volume policy gate, approval pause, and call/export budgets
@@ -35,6 +37,7 @@ An example is any `examples/<name>` with a `start` script. The runner builds rok
 | `shared` | helpers more than one example uses, one entry point each, depending on `roke` alone: `shared/process` (`chatProcess`: a scripted chat generator as a `ChatProvider`), `shared/scripted` (scripted-model pieces), `shared/turn` (`drain`: a turn's result), `shared/measure` (percentiles, the stall probe, `pool`, `printTable`); a library with no `start` | no |
 | `process-model` | a model that is not a chat adapter: a rule over a sensor reading, built with `asModel`, that declares its `input` and reads the reading from the opening, folding no text, that returns a `Decision`, driving `openHarness` over a `sqliteStore` | no |
 | `tool-reconciliation` | reconciling an external effect by key after a crash: a `charge` tool declared `idempotent` that looks its payment up by `(ctx.sessionId, ctx.actionId)` before acting and returns an error on an inconclusive lookup, killed with SIGKILL before the charge, after it, after its result and with the charge pending, each recovered by a fresh harness; a contrast tool that is not idempotent, answered outcome unknown; the same charge under `commit: { at: 'turn' }`, where nothing committed and a retry charges twice; `lookup_charge` for the model to verify on a later turn; a mocked payment service and a scripted model | no |
+| [`flight-watch`](flight-watch/README.md) | Run an LLM-written Psychoscript model. Kill the worker, recover and fork the same approval, then compare the two simulated airline ledgers. The CLI demonstrates a month of checks. | live API only |
 | `code-mode` | durable Code Mode built on Roke's non-chat `Model` and `harness.asExecutable`: a sandboxed JS script whose `await tools.<name>(args)` calls yield Roke `ActDecision`s (batching `Promise.all` into one parallel decision), replaying completed calls from the session fold across crashes with zero bespoke journal | no |
 
 Code that a second example needs moves to `examples/shared` rather than being copied or imported

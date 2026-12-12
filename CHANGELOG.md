@@ -7,6 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The [flight-watch example](examples/flight-watch/README.md) validates a Psychoscript watcher
+  generated from the user request and tool descriptions. The writer defaults to GPT-6.3 Astra
+  and requires a single strict tool call per attempt. The UI reveals the script after
+  rehearsal. Offline runs a prepared program with local tools and no LLM calls.
+  Online generates the program from the editable prompt. Clickable badges
+  explain how Roke runs the script as a model, checks fares and pauses for approval.
+  The watcher checks fares every three seconds. Approve or deny a
+  hold directly, recover it after a worker exit, or fork it to compare simulated bookings.
+  The CLI runs up to 30 days of accelerated fare checks.
+
 ### Fixed
 
 - If a reducer returns state that cannot be recorded, the turn fails with the known action
