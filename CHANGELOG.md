@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.2]
+
 ### Added
 
 - `HostPolicy.maxReplayEvents` controls how many events each session keeps for a reconnect.
