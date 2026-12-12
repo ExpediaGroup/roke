@@ -43,9 +43,21 @@ test('small searches skip serializing live ids and still fill the limit beyond s
   expect(ranked.map((hit) => hit.id)).toEqual(['2', '3']);
   expect(serialized).toBe(0);
 
+  const recent = [...Array.from({ length: 100 }, (_, i) => `old-${i}`), '1'];
+  let olderReads = 0;
+  Object.defineProperty(recent, 0, { get() {
+    ++olderReads;
+
+    return 'old';
+  } });
+  expect((await store.search(sessionId, 'needle', recent, 1)).map((hit) => hit.id)).toEqual(['1']);
+  expect(olderReads).toBe(0);
+
   expect((await store.search(sessionId, 'needle', ['6', '8'], 2)).map((hit) => hit.id)).toEqual(['6', '8']);
   expect((await store.search(sessionId, 'needle', live, 20)).map((hit) => hit.id)).toEqual(live);
   expect(await store.search(sessionId, 'needle', live, 0)).toEqual([]);
+  expect(await store.search(sessionId, 'needle', live, -1)).toEqual([]);
+  expect(serialized).toBe(1);
   store.closeHandles();
 });
 

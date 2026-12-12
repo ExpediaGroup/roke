@@ -301,6 +301,10 @@ export class MemoryStore implements RecordStore {
   }
 
   async search(sessionId: string, query: string, liveIds: readonly EntryId[], limit: number): Promise<SearchHit[]> {
+    if (limit <= 0 || liveIds.length === 0) {
+      return [];
+    }
+
     const held = this.sessions.get(sessionId);
     const wanted = terms(query);
     const live = new Set(liveIds);

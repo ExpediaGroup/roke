@@ -345,6 +345,7 @@ function bounded<T>(bound: BlobsBound | undefined, work: () => Promise<T>): Prom
 
 const SMALL_SEARCH_LIMIT = 16;
 const EXTRA_CANDIDATES = 2;
+const RECENT_SEARCH_IDS = 64;
 
 function searchSql(filter: string): string {
   return `
@@ -966,13 +967,27 @@ class Slot {
   search(sessionId: string, match: string, liveIds: readonly EntryId[], limit: number): SearchHit[] {
     this.flushBatch();
     // A staged compaction can leave dead entries in the index until the next commit.
-    if (limit > 0 && limit <= SMALL_SEARCH_LIMIT) {
+    if (limit <= SMALL_SEARCH_LIMIT) {
       const take = limit + EXTRA_CANDIDATES;
       const candidates = this.db.query<SearchHit, [string, string, number]>(CANDIDATES_SQL).all(match, sessionId, take);
-      const hits = candidates.filter((row) => liveIds.includes(row.id));
+      const hits: SearchHit[] = [];
 
-      if (hits.length >= limit || candidates.length < take) {
-        return hits.slice(0, limit);
+      for (const row of candidates) {
+        const recent = liveIds.length > RECENT_SEARCH_IDS && liveIds.includes(row.id, -RECENT_SEARCH_IDS);
+
+        if (!recent && !liveIds.includes(row.id)) {
+          continue;
+        }
+
+        hits.push(row);
+
+        if (hits.length === limit) {
+          return hits;
+        }
+      }
+
+      if (candidates.length < take) {
+        return hits;
       }
     }
 
@@ -1422,6 +1437,10 @@ export class SqliteStore implements RecordStore {
   }
 
   async search(sessionId: string, query: string, liveIds: readonly EntryId[], limit: number): Promise<SearchHit[]> {
+    if (limit <= 0 || liveIds.length === 0) {
+      return [];
+    }
+
     const match = ftsQuery(query);
 
     if (!match) {

@@ -83,7 +83,7 @@ interface StagedRow {
 }
 
 export interface SearchOptions {
-  /** Default 10. */
+  /** Default 10. A nonpositive limit returns no hits. */
   limit?: number;
 }
 
@@ -1497,8 +1497,14 @@ export class SessionLog<S extends RecordStore = RecordStore> {
       throw new Error('this log\'s store offers no search');
     }
 
+    const limit = options.limit ?? DEFAULT_SEARCH_LIMIT;
+
+    if (limit <= 0) {
+      return [];
+    }
+
     const live = (await this.cursorFor(sessionId)).spine.entries.map((entry) => entry.id);
-    const rows = await this.store.search(sessionId, query, live, options.limit ?? DEFAULT_SEARCH_LIMIT);
+    const rows = await this.store.search(sessionId, query, live, limit);
     const seen = new Set<EntryId>();
     const hits: SearchHit[] = [];
 

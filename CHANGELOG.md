@@ -11,6 +11,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - If a reducer returns state that cannot be recorded, the turn fails with the known action
   result and the last valid state. This also preserves the original error of a failed handoff.
+- A nonpositive search limit returns no hits in both built-in stores.
+
+### Performance
+
+- Small SQLite searches check the most recent live entries first and stop when enough
+  ranked hits match.
 
 ## [0.1.2]
 
