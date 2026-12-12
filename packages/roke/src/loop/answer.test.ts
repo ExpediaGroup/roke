@@ -19,6 +19,11 @@ describe('normalize', () => {
     expect(normalized.kind === 'value' && normalized.output).not.toBe(returned);
   });
 
+  test('an oversized object keeps only its byte count while a string from toJSON can still be clipped', () => {
+    expect(normalize({ a: 'é' }, 4)).toEqual({ kind: 'value', output: undefined, bytes: 10 });
+    expect(normalize({ toJSON: () => 'ééé' }, 4)).toEqual({ kind: 'value', output: 'ééé', bytes: 8 });
+  });
+
   test('undefined is no output and no bytes', () => {
     expect(normalize(undefined)).toEqual({ kind: 'value', output: undefined, bytes: 0 });
   });

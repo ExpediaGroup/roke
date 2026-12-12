@@ -518,10 +518,68 @@ describe.each(NAMED_POLICIES)('compaction op, commit at %s: the first flush of a
   });
 });
 
+test.each([
+  ['an ordinary result', probe(false)],
+  ['a failed handoff', deferring(async () => { throw new Error('offline'); })],
+] as const)('%s restores its committed reducer state before another model call, without dispatching twice', async (_name, executable) => {
+  const dir = mkdtempSync(join(root, 'reducer-'));
+  const sessionId = await freshSession(dir);
+  const commit = { at: 'step' } as const;
+  const config = {
+    executables: [executable],
+    initialSessionState: { count: 0 },
+    sessionReducer: (state: Record<string, unknown>) => ({ count: Number(state.count) + 1 }),
+  };
+  const harness = await harnessOver(dir, commit, { ...config, model: scriptedModel([[call('probe', 'tu-1')], 'done'], []) });
+  const crash = crashAt(2, 'after');
+
+  try {
+    expect(await endsInFailure(harness.turn({ input: 'go', sessionId, ownerId: 'u1' }))).toBe(true);
+  }
+  finally {
+    crash.restore();
+  }
+
+  const seen: unknown[] = [];
+  const fresh = await harnessOver(dir, commit, {
+    ...config,
+    model: scriptedModel(['done'], []),
+    on: { beforeModelCall(ctx) { seen.push(ctx.sessionState); } },
+  });
+  const fold = await fresh.log.inspect(sessionId);
+  expect(fold?.state?.sessionState).toEqual({ count: 1 });
+  expect(fold?.entries.at(-1)).not.toHaveProperty('sessionState');
+  expect(await endsInFailure(fresh.turn({ input: 'continue', sessionId, ownerId: 'u1' }))).toBe(false);
+  expect(seen).toEqual([{ count: 1 }]);
+  await fresh.close();
+});
+
 /** A gated, non-idempotent tool that runs until its call is cancelled, beside a probe that returns at once. */
 const PARALLEL_BATCH = [call('probe', 'tu-1'), call('other', 'tu-2')];
 const BOTH_UNKNOWN: Shape = { roles: ['user', 'assistant'], actionExecution: { kind: 'outstanding', neverStarted: [], outcomeUnknown: ['tu-1', 'tu-2'] }, state: false };
 const ONE_ANSWERED: Shape = { roles: ['user', 'assistant', 'user'], actionExecution: { kind: 'outstanding', neverStarted: [], outcomeUnknown: ['tu-2'] }, state: false };
+
+test('a fast second side effect commits while the first source is still running', async () => {
+  const { shape, died, feedAgrees } = await crashMoment({
+    flush: 2,
+    phase: 'after',
+    seed: freshSession,
+    act: async (dir, sessionId) => {
+      const harness = await harnessOver(dir, { at: 'step' }, {
+        model: scriptedModel([[...PARALLEL_BATCH].reverse(), 'done'], []),
+        executables: [probe(false), hangsUntilAborted('other')],
+        loopConfig: { actionTimeoutMs: 1_000 },
+      });
+
+      return endsInFailure(harness.turn({ input: 'go', sessionId, ownerId: 'u1' }));
+    },
+    shape: shapeOf,
+  });
+
+  expect(died).toBe(true);
+  expect(shape).toEqual(ONE_ANSWERED);
+  expect(feedAgrees).toBe(true);
+});
 
 /** The intent, then the first result while its sibling still runs; the sibling never settles, so nothing commits after them. */
 const PARALLEL_POINTS: Point<Shape>[] = [{ reason: 'intent', shape: BOTH_UNKNOWN }, { reason: 'result', shape: ONE_ANSWERED }];
@@ -549,6 +607,27 @@ for (const commit of POLICIES) {
 function deferring(execute: () => Promise<string>): Executable {
   return createExecutable({ name: 'probe', kind: 'action', description: 'Hands off.', schema: z.object({}), suspend: { willSuspend: () => ({ mode: 'defer' as const, value: 'handing off' }) }, execute });
 }
+
+test('a failed handoff keeps its actual error when the reducer checkpoint is refused', async () => {
+  const dir = mkdtempSync(join(root, 'refused-defer-'));
+  const sessionId = await freshSession(dir);
+  const harness = await harnessOver(dir, { at: 'step' }, {
+    model: scriptedModel([[call('probe', 'tu-1')]], []),
+    executables: [deferring(async () => { throw new Error('offline'); })],
+    initialSessionState: { count: 0 },
+    sessionReducer: () => ({ count: 1n }),
+  });
+
+  expect(await endsInFailure(harness.turn({ input: 'go', sessionId, ownerId: 'u1' }))).toBe(true);
+  await harness.close();
+
+  const reopened = new SessionLog(sqliteStore({ dir, slots: 1 }));
+  const fold = await foldAgreed(reopened, sessionId);
+  expect(fold?.entries.at(-1)).toMatchObject({ kind: 'answer', status: 'error', output: { message: expect.stringContaining('offline') } });
+  expect(fold?.state?.sessionState).toEqual({ count: 0 });
+  expect(fold?.actionExecution).toEqual({ kind: 'idle' });
+  reopened.store.closeHandles();
+});
 
 const AWAITING: Shape = { roles: ['user', 'assistant'], actionExecution: { kind: 'awaiting-resume', actionIds: ['tu-1'] }, state: true };
 const DEFER_FAILED: Shape = { roles: ['user', 'assistant', 'user'], actionExecution: { kind: 'idle' }, state: false };

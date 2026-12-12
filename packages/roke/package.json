@@ -1,6 +1,6 @@
 {
   "name": "@expediagroup/roke",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The durable execution kernel for decision loops that outlive their workers: an LLM agent, a rule engine, a controller.",
   "license": "Apache-2.0",
   "author": "Expedia Group <oss@expediagroup.com>",

@@ -302,6 +302,45 @@ describe('replay', () => {
     return collect(listener.events);
   }
 
+  test('resizing a wrapped ring keeps the newest events in order and never revives discarded events', async () => {
+    const channel = createChannel('s', 'host', 0, 4);
+    publishTurn(channel, 0, 5);
+    channel.resizeReplay(2);
+    expect((await replayed(channel, 5)).map((event) => event.seq)).toEqual([6, 7]);
+    expect(messageOf((await replayed(channel, 4))[0])).toBe('ring reset');
+
+    channel.resizeReplay(5);
+    channel.publish(eventsFor('root-0', AGENT).progress('more'));
+    expect((await replayed(channel, 5)).map((event) => event.seq)).toEqual([6, 7, 8]);
+    expect(messageOf((await replayed(channel, 4))[0])).toBe('ring reset');
+  });
+
+  test('growing a wrapped ring allows more events without losing its retained prefix', async () => {
+    const channel = createChannel('s', 'host', 0, 3);
+    publishTurn(channel, 0, 3);
+    channel.resizeReplay(4);
+    channel.publish(eventsFor('root-0', AGENT).progress('more'));
+
+    expect((await replayed(channel, 2)).map((event) => event.seq)).toEqual([3, 4, 5, 6]);
+  });
+
+  test('zero replay clears history and continues delivering every event to live listeners', async () => {
+    const channel = createChannel('s', 'host');
+    publishTurn(channel, 0, 2);
+    const listener = channel.listen(channel.head, () => {});
+    channel.resizeReplay(0);
+    const build = eventsFor('root-0', AGENT);
+    const live = [channel.publish(build.partial('first')), channel.publish(build.completed('last'))];
+
+    expect(await pull(listener, 2)).toEqual(live);
+    expect(messageOf((await replayed(channel, 5))[0])).toBe('ring reset');
+    expect(await replayed(channel, 6)).toEqual([]);
+
+    channel.resizeReplay(1);
+    const next = channel.publish(build.progress('next'));
+    expect(await replayed(channel, 6)).toEqual([next]);
+  });
+
   test('a channel with a base issues `base + 1` first and reports its head', () => {
     const channel = createChannel('s', 'host', 40);
     expect(channel.head).toBe(40);
@@ -377,7 +416,6 @@ describe('replay', () => {
   }
 
   describe('past the ring\'s capacity in one turn', () => {
-    // Mirrors the unexported RING_CAP in channel.ts: if the two diverge these tests stop exercising the wrap.
     // A turn of start, PARTIALS partials and end holds 2,550 events.
     const CAPACITY = 2048;
     const PARTIALS = 2548;

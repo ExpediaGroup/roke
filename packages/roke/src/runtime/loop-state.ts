@@ -159,12 +159,15 @@ export class LoopState<T = Record<string, unknown>, A extends SessionAction = Se
     return this._reducer !== undefined;
   }
 
-  dispatch(action: A): void {
+  /** Stage the reduction synchronously before installing it. A throw keeps the previous state. */
+  dispatch(action: A, stage?: (next: Readonly<T>) => undefined): void {
     if (!this._reducer) {
       throw new Error('Cannot dispatch without a reducer');
     }
 
-    this._sessionState = this._reducer(this._sessionState, action);
+    const next = this._reducer(this._sessionState, action);
+    stage?.(next);
+    this._sessionState = next;
     this._dirty = true;
     this._sessionStateDirty = true;
   }

@@ -235,8 +235,8 @@ export interface HarnessConfig<S extends RecordStore = RecordStore, TDetail exte
   defaultOwnerId?: string;
   /**
    * State the session keeps beside the model's, for hooks, guards and extensions (`ctx.sessionState`).
-   * `sessionReducer` folds each `executed` action into it; it is committed with each turn, so it survives a
-   * compaction that drops the messages it came from. `sessionStateSchema` checks it on save and restore.
+   * Each reduced answer checkpoints it within the record cap. The turn saves it through compaction.
+   * `sessionStateSchema` checks the state at restore, reduction and turn save.
    */
   initialSessionState?: Record<string, unknown>;
   sessionReducer?: SessionReducer<Record<string, unknown>, ExecutedAction>;

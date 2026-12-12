@@ -90,8 +90,9 @@ defaults for `maxInFlight` and `maxResident` are unbounded; set both.
 
 **Startup.** `await openHarness({ store, ...config })` first: it opens every extension (connections to
 remote executables and the like) before it resolves, so nothing that follows runs without the executables it
-needs. Then `createHost({ harness })`, then `await host.recover()`. It is the boot scan: it reads
-each slot's sessions with pending requests and drains them, so work admitted before the last
+needs. Then `createHost({ harness })`, then `await host.recover()`. Each boot scan reads up to
+four slots concurrently. Cold restores may take longer across many slots. The host drains
+pending requests so work admitted before the last
 process died runs now rather than at each session's next `send`, and the executables those replays call
 are already up. It is not run by `createHost`, which is synchronous, and it opens every slot it
 scans that has a file (with `Blobs`, restoring one that has only an image) and creates none. A
@@ -253,8 +254,11 @@ state of its own.
 7. A `ring reset` tells the client that replay is unavailable and durable conversation state
    should be loaded again.
 
-The replay ring spans live delivery, not durable event history. Session records preserve the
-conversation and control state; they do not preserve every runtime event emitted to a client.
+The ring retains up to `maxReplayEvents` events per session from the latest turn (default 2,048).
+Smaller rings reduce retained memory and cause more reconnects to need a reload. Use zero when
+clients always reload state. A change through `host.configure` applies immediately. Existing
+listeners keep their queues. An event can hold the original tool output even if `maxOutputBytes`
+clipped its recorded answer, so allow for large events when sizing the host.
 
 ## Failure domains and recovery
 

@@ -889,7 +889,7 @@ describe('SessionLog', () => {
 
   describe('search', () => {
     /** Sixty alternating text messages; message 12 carries the phrase under test. */
-    async function sixty(log: SessionLog<SqliteStore>): Promise<SessionData> {
+    async function sixty(log: SessionLog): Promise<SessionData> {
       const { session } = await log.create('agent', 'u1');
       const messages: Message[] = [];
 
@@ -902,6 +902,17 @@ describe('SessionLog', () => {
 
       return session;
     }
+
+    test('a nonpositive search limit returns no hits in either store', async () => {
+      for (const store of [memoryStore(), sqliteStore({ dir: ':memory:' })]) {
+        const log = new SessionLog(store);
+        const session = await sixty(log);
+
+        for (const limit of [0, -1]) {
+          expect(await log.search(session.sessionId, 'message', { limit })).toEqual([]);
+        }
+      }
+    });
 
     test('a phrase in message 12 of a 60-message session returns entry "12" first', async () => {
       const log = new SessionLog(sqliteStore({ dir: ':memory:' }));
@@ -1667,6 +1678,25 @@ describe('SessionLog over a store it does not know', () => {
 
     expect(read).not.toHaveBeenCalled();
     expect((await store.meta(session.sessionId))?.head).toBe(3);
+  });
+
+  test('saving a live cursor computes retention without walking old entries', async () => {
+    const log = new SessionLog(memoryStore());
+    const session = await opened(log);
+    const open = (await log.open(session.sessionId))!;
+    const entries = open.writer().entries;
+    const first = entries[0]!;
+    let reads = 0;
+    Object.defineProperty(entries, 0, { configurable: true, get() {
+      ++reads;
+
+      return first;
+    } });
+
+    await open.save(open.session);
+    await open.release();
+
+    expect(reads).toBe(0);
   });
 
   test('the resident cursors never pass maxResidentSessions, and the least recently used session is the one dropped', async () => {

@@ -85,7 +85,7 @@ export function isStreamNotice(event: RuntimeEvent): event is StreamNotice {
   return Object.hasOwn(STREAM_NOTICES, event.message);
 }
 
-const RING_CAP = 2048;
+export const DEFAULT_REPLAY_EVENTS = 2048;
 const LISTENER_CAP = 1024;
 // A turn's start and end, which a full queue still takes (two a turn) before the listener is dropped.
 const RESERVED_PAST_CAP = 128;
@@ -298,6 +298,7 @@ export interface Channel {
   stamp(event: RuntimeEvent & { sessionId?: string }, rootExecutionId?: string): HostEvent;
   /** Forgets the previous turn's events; seq keeps counting. */
   beginTurn(): void;
+  resizeReplay(capacity: number): void;
   listen(after: number | undefined, onDetach: () => void): Listener;
   attach(listener: Listener): void;
   detach(listener: Listener): void;
@@ -305,10 +306,10 @@ export interface Channel {
 }
 
 /** The first event is `base + 1`: a channel recreated above every sequence issued before it puts an old cursor below its start. */
-export function createChannel(sessionId: string, executionId: string, base = 0): Channel {
+export function createChannel(sessionId: string, executionId: string, base = 0, capacity = DEFAULT_REPLAY_EVENTS): Channel {
   let seq = base;
-  // Grows by push to RING_CAP, then overwrites the oldest at `start`: never preallocated, since one is held per session.
-  const ring: HostEvent[] = [];
+  // Allocate only for published events, since each session holds its own ring.
+  let ring: HostEvent[] = [];
   let start = 0;
   const listeners = new Set<Listener>();
 
@@ -376,9 +377,14 @@ export function createChannel(sessionId: string, executionId: string, base = 0):
       }
     }
 
-    const replay: HostEvent[] = [];
+    return copyFrom(lo);
+  }
 
-    for (let i = lo; i < n; ++i) {
+  function copyFrom(offset: number): HostEvent[] {
+    const replay: HostEvent[] = [];
+    const n = ring.length;
+
+    for (let i = offset; i < n; ++i) {
       const idx = start + i;
       replay.push(ring[idx < n ? idx : idx - n]!);
     }
@@ -397,12 +403,12 @@ export function createChannel(sessionId: string, executionId: string, base = 0):
     publish(event, rootExecutionId) {
       const stamped = stamp(event, rootExecutionId);
 
-      if (ring.length < RING_CAP) {
+      if (ring.length < capacity) {
         ring.push(stamped);
       }
-      else {
+      else if (capacity > 0) {
         ring[start] = stamped;
-        start = (start + 1) % RING_CAP;
+        start = (start + 1) % capacity;
       }
 
       for (const listener of listeners) {
@@ -415,6 +421,18 @@ export function createChannel(sessionId: string, executionId: string, base = 0):
     beginTurn() {
       ring.length = 0;
       start = 0;
+    },
+    resizeReplay(next) {
+      if (next === capacity) {
+        return;
+      }
+
+      capacity = next;
+
+      if (start !== 0 || ring.length > capacity) {
+        ring = copyFrom(Math.max(0, ring.length - capacity));
+        start = 0;
+      }
     },
     listen(after, onDetach) {
       if (listeners.size >= MAX_LISTENERS) {

@@ -422,6 +422,31 @@ describe('host mailbox', () => {
     await host.close();
   });
 
+  test('maxReplayEvents applies at creation and reconfigures existing sessions immediately', async () => {
+    const { host } = await setup(createModel().model, { maxReplayEvents: 2 });
+    const id = await host.create({ ownerId: 'u' });
+    const events = await collect(host.send(id, { input: 'hello' }).events);
+    const head = events.at(-1)!.seq;
+
+    async function firstAfter(after: number) {
+      const iterator = host.subscribe(id, { after })[Symbol.asyncIterator]();
+      const first = await iterator.next();
+      await iterator.return?.();
+
+      return first.value;
+    }
+
+    expect(await firstAfter(head - 2)).toMatchObject({ seq: head - 1 });
+    expect(await firstAfter(head - 3)).toMatchObject({ message: 'ring reset' });
+    host.configure({ maxReplayEvents: 0 });
+    expect(await firstAfter(head - 1)).toMatchObject({ message: 'ring reset' });
+
+    const next = await collect(host.send(id, { input: 'again' }).events);
+    expect(terminals(next)).toHaveLength(1);
+    expect(await firstAfter(next.at(-1)!.seq - 1)).toMatchObject({ message: 'ring reset' });
+    await host.close();
+  });
+
   test('reconnecting with `after` replays the gap exactly once, then continues live', async () => {
     const { model } = createModel();
     const { host } = await setup(model);
@@ -1951,6 +1976,17 @@ describe('host policy validation', () => {
     await host.close();
   });
 
+  test('maxReplayEvents accepts only finite non-negative integers', async () => {
+    const { host, harness } = await setup(createModel().model);
+
+    for (const maxReplayEvents of [-1, 0.5, NaN, Infinity]) {
+      expect(() => createHost({ harness, policy: { maxReplayEvents } })).toThrow('maxReplayEvents');
+      expect(() => host.configure({ maxReplayEvents })).toThrow('maxReplayEvents');
+    }
+
+    await host.close();
+  });
+
   test('imageEveryMs refuses zero, a negative and a non-number, naming the field, and accepts Infinity', async () => {
     const { model } = createModel();
     const { host } = await setup(model);
@@ -1990,6 +2026,22 @@ describe('host policy validation', () => {
 
     host.configure({ maxResident: 0 });
 
+    expect(host.stats().resident).toBe(0);
+    await host.close();
+  });
+
+  test('a retry answered from the log leaves no idle actor above maxResident', async () => {
+    const { model } = createModel();
+    const { host } = await setup(model, { maxResident: 0, idleMs: Infinity });
+    const sessionId = await host.create({ ownerId: 'u1' });
+    const request = { input: 'hello', requestId: 'retry' };
+    const first = await host.send(sessionId, request).result;
+
+    expect(host.stats().resident).toBe(0);
+    const retry = host.send(sessionId, request);
+
+    expect((await retry.admitted).kind).toBe('repeated');
+    expect((await retry.result).text).toBe(first.text);
     expect(host.stats().resident).toBe(0);
     await host.close();
   });
@@ -2541,6 +2593,49 @@ describe('host inbox', () => {
     expect(await settled).toMatchObject({ details: { requestId: 'req-1', attempt: 2, outcome: 'failure' } });
     expect(await requestOps(log)).toEqual(['admitted:req-1', 'attempt:req-1', 'settled:req-1']);
     expect((await log.requests(sessionId)).settled.get('req-1')?.result).toEqual(result);
+    await host.close();
+  });
+
+  test('a cold recovery bounds concurrent reads and visits every requested slot', async () => {
+    const blobs = new MemoryBlobs();
+    let active = 0;
+    let peak = 0;
+    const read = spyOn(blobs, 'get').mockImplementation(async () => {
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      --active;
+
+      return undefined;
+    });
+    const store = sqliteStore({ dir: tempDir('host-cold-'), slots: 16, blobs });
+    const { host } = await serve(store, config(createModel().model));
+
+    await host.recover({ slots: [1, 2, 4, 6, 8, 9, 12] });
+    expect(read).toHaveBeenCalledTimes(7);
+    expect(peak).toBe(4);
+
+    await host.recover();
+    expect(read).toHaveBeenCalledTimes(16);
+    expect(peak).toBe(4);
+    await host.close();
+  });
+
+  test('a slot released during a boot scan is skipped before its read starts', async () => {
+    const store = sqliteStore({ dir: tempDir('host-scan-'), slots: 8 });
+    const barrier = Promise.withResolvers<void>();
+    const read = spyOn(store, 'pendingSessions').mockImplementation(async () => {
+      await barrier.promise;
+
+      return [];
+    });
+    const { host } = await serve(store, config(createModel().model));
+    const scan = host.recover();
+    await host.release(7);
+    barrier.resolve();
+
+    expect(await scan).toEqual({ sessions: 0, pending: 0, failed: [] });
+    expect(read).not.toHaveBeenCalledWith(7);
+    expect(read).toHaveBeenCalledTimes(7);
     await host.close();
   });
 

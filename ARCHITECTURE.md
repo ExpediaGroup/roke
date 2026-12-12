@@ -209,7 +209,8 @@ worker
 One worker handles many sessions. The `Host` owns a lightweight actor for each resident session:
 a promise-chain mailbox tail, activity and queue metadata, and the controller for its in-flight
 turn. A channel beside the actor fans events to the turn and subscribers and retains a bounded
-replay ring. It stamps each event with the session id, its sequence and, on a turn's events, the
+replay ring. `maxReplayEvents` bounds the latest turn's retained events per channel. A resize
+keeps the newest events that fit and leaves live listener queues alone. The channel stamps each event with the session id, its sequence and, on a turn's events, the
 turn's root execution (`rootExecutionId`), so a subscriber that joins mid-turn tells the root's own
 events from a delegate's without having seen the root's start; a host-scope notice has none.
 
@@ -531,6 +532,14 @@ attempt count, and the settled ids, each with its stored `TurnResult` while the 
 settlement. An admission names the session it was addressed to, and the fold ignores one
 addressed elsewhere, so a fork's copies owe nothing.
 
+The loop installs the reducer's next `sessionState` only after staging it with the answer.
+If reduction or checkpoint validation fails, the loop stages the known answer alone and fails
+the turn with the previous state. The fold updates only `sessionState` from a checkpoint.
+Hooks recover it even before the first turn commits its `state`.
+The answer's spine entry omits the checkpoint, so it reaches neither the model nor its index.
+
+The live spine tracks the lowest creating sequence as entries arrive and recomputes it while
+installing a compaction. An inserted summary can precede an older entry.
 The latest state record carries the oldest sequence needed to reconstruct the live spine and the
 pending requests: the floor is the lower of the oldest live entry's creating seq and the oldest
 pending admission, lowered to a foreign admission (one a fork copied from its parent) while an
@@ -821,7 +830,8 @@ A request to a session is durable once admitted, and its turn is the only thing 
   serially; a `steer` request at the running turn's next boundary (below), or as its own turn when
   none takes it. The host
   does so lazily, at the session's next `send`, and eagerly from `host.recover({ slots? })`, the
-  boot scan: one read of `sessions.pending` per slot. Every job the host runs, live or
+  boot scan. Each scan reads `sessions.pending` once per slot in batches of up to four, skipping
+  slots released before their batch starts. Every job the host runs, live or
   replayed, publishes `request started` (`requestId`, `attempt`, `deliver`, `executionId`)
   immediately before the turn's root `execution.started`, the first event of the turn's ring
   window, so one `subscribe` stream knows which request each turn runs.
@@ -931,6 +941,11 @@ entry; an entry compaction kept is never re-indexed. Search is scoped to one ses
 the entries still live in its spine, which the log hands the store, so a drop staged but not yet
 flushed is filtered too; a store without `search` offers none and the ask, the window and
 compaction contexts carry no `search`.
+
+For small limits SQLite ranks a few extra candidates before checking live ids. When the live
+hits fill the request or the candidates exhaust the matches, the search avoids serializing
+the full id list. Otherwise it reruns the ranked query with the live filter before the limit.
+The loop resolves only the requested hits from the current spine, preserving rank.
 
 A `WindowPolicy` on `chatModel` is given the call's ask, as `WindowAsk` (the `ModelAsk` with
 `spine` present), and its `ExecutionContext`, and returns the entries one chat model call sends,

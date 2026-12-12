@@ -3,7 +3,7 @@ import { describe, test, expect } from 'bun:test';
 import { z } from 'zod';
 import type { HookContext, OnConfig, Usage, Model, GuardPolicy, SpineEntry } from '../core/index.js';
 import type { StreamResult, ModelStreamEvent, ToolUseBlock } from '../chat/index.js';
-import { CoreErrors } from '../core/index.js';
+import { CoreErrors, MAX_RECORD_BYTES, MAX_RECORD_DEPTH } from '../core/index.js';
 import { createExecutable } from '../runtime/index.js';
 import { openHarness } from '../harness/index.js';
 import { drain, chatProcess, scriptedModel } from './test-helpers.fixtures.js';
@@ -112,6 +112,126 @@ describe('HookContext counters at every hook point', () => {
     expect(result.metadata.iterations).toBe(3);
     expect(result.metadata.tokenUsage?.totalTokens).toBe(75);
     expect(result.metadata.actionLog.map((a) => a.type)).toEqual(['model_call', 'action_call', 'action_call', 'action_call', 'action_call', 'model_call', 'action_call', 'model_call']);
+  });
+
+  test('a rejected reducer checkpoint fails the turn but preserves the known result and last valid state', async () => {
+    const harness = await openHarness({
+      store: memoryStore(),
+      model: scriptedModel([[{ name: 'good', toolUseId: 'a', input: {} }]]),
+      executables: [tool('good')],
+      initialSessionState: { count: 0 },
+      sessionStateSchema: z.object({ count: z.number() }),
+      sessionReducer: () => ({ count: 'invalid' }),
+    });
+
+    const result = await drain(harness.turn({ input: 'go' }));
+    const fold = await harness.log.inspect(result.sessionId);
+
+    expect(result.outcome).toBe('failure');
+    expect(result.error?.message).toContain('sessionStateSchema');
+    expect(fold?.entries.at(-1)).toMatchObject({ kind: 'answer', status: 'success', output: 'ok' });
+    expect(fold?.state?.sessionState).toEqual({ count: 0 });
+    await harness.close();
+  });
+
+  test.each([
+    ['oversized', { payload: 'x'.repeat(MAX_RECORD_BYTES) }, CoreErrors.RECORD_TOO_LARGE.code],
+    ['too deep', Array.from({ length: MAX_RECORD_DEPTH }).reduce<Record<string, unknown>>((inner) => ({ inner }), {}), CoreErrors.RECORD_TOO_DEEP.code],
+    ['forbidden key', { ['__proto__']: true }, CoreErrors.VALIDATION_FAILED.code],
+    ['non-JSON', { count: 1n }, CoreErrors.VALIDATION_FAILED.code],
+  ] as const)('a refused reducer checkpoint (%s) leaves the known answer and previous checkpoint durable', async (_why, invalid, code) => {
+    const store = memoryStore();
+    const harness = await openHarness({
+      store,
+      model: scriptedModel([[{ name: 'good', toolUseId: 'a', input: {} }], [{ name: 'good', toolUseId: 'b', input: {} }]]),
+      executables: [tool('good')],
+      initialSessionState: { count: 0 },
+      sessionReducer: (_state, action) => action.actionId === 'a' ? { count: 1 } : invalid,
+    });
+
+    const result = await drain(harness.turn({ input: 'go' }));
+    const fold = await harness.log.inspect(result.sessionId);
+
+    expect(result.outcome).toBe('failure');
+    expect(result.error?.code).toBe(code);
+    expect(fold?.entries.filter((entry) => entry.kind === 'answer').map(({ actionId, status, output }) => [actionId, status, output])).toEqual([
+      ['a', 'success', 'ok'],
+      ['b', 'success', 'ok'],
+    ]);
+    expect(fold?.state?.sessionState).toEqual({ count: 1 });
+    expect(fold?.actionExecution).toEqual({ kind: 'idle' });
+    await harness.close();
+  });
+
+  test('an index failure after staging keeps the answer and its accepted checkpoint together', async () => {
+    const harness = await openHarness({
+      store: memoryStore(),
+      model: {
+        ...scriptedModel([[{ name: 'good', toolUseId: 'a', input: {} }]]),
+        index(entry) {
+          if (entry.kind === 'answer') {
+            throw new Error('index failed');
+          }
+
+          return undefined;
+        },
+      },
+      executables: [tool('good')],
+      initialSessionState: { count: 0 },
+      sessionReducer: () => ({ count: 1 }),
+    });
+
+    const result = await drain(harness.turn({ input: 'go' }));
+    const fold = await harness.log.inspect(result.sessionId);
+
+    expect(result.error?.message).toContain('index failed');
+    expect(fold?.entries.at(-1)).toMatchObject({ kind: 'answer', status: 'success', output: 'ok' });
+    expect(fold?.state?.sessionState).toEqual({ count: 1 });
+    await harness.close();
+  });
+
+  test('parallel hooks arrive in proposal order with the state at each settlement', async () => {
+    const release = Promise.withResolvers<void>();
+    const first = createExecutable({
+      name: 'slow',
+      kind: 'action',
+      description: 'Wait for the second result.',
+      schema: z.object({}),
+      execute: async () => {
+        await release.promise;
+
+        return 'ok';
+      },
+    });
+    const seen: unknown[] = [];
+    const harness = await openHarness({
+      store: memoryStore(),
+      model: scriptedModel([[{ name: 'slow', toolUseId: 'a', input: {} }, { name: 'fast', toolUseId: 'b', input: {} }], 'done']),
+      executables: [first, tool('fast')],
+      initialSessionState: { results: [] },
+      sessionReducer(state, action) {
+        if (action.actionId === 'b') {
+          release.resolve();
+        }
+
+        return { results: [...(state.results as string[]), action.actionId] };
+      },
+      on: { afterActionExecution(ctx, { action }) { seen.push([action.id, ctx.sessionState!.results, ctx.actionLog.filter((entry) => entry.type === 'action_call').length]); } },
+    });
+
+    const completed: string[] = [];
+    const turn = harness.turn({ input: 'go' });
+
+    for await (const event of turn.events) {
+      if (event.type === 'execution.completed' && event.producer.kind === 'action') {
+        completed.push(event.producer.name);
+      }
+    }
+
+    expect((await turn.result).outcome).toBe('success');
+    expect(completed).toEqual(['slow', 'fast']);
+    expect(seen).toEqual([['a', ['b', 'a'], 2], ['b', ['b'], 1]]);
+    await harness.close();
   });
 
   test('afterActionExecution\'s sessionState holds its own result and every earlier one of the batch', async () => {

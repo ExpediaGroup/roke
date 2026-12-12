@@ -83,7 +83,7 @@ interface StagedRow {
 }
 
 export interface SearchOptions {
-  /** Default 10. */
+  /** Default 10. A nonpositive limit returns no hits. */
   limit?: number;
 }
 
@@ -664,7 +664,9 @@ function sessionDataOf(meta: CursorMeta, cursor: Cursor, spine: readonly SpineEn
 }
 
 function retentionFloor(cursor: Cursor): number {
-  return nextRetentionFloor(cursor.spine.entries, cursor.head, cursor.requests.pending, cursor.requests.foreign);
+  const oldest = cursor.spine.oldest();
+
+  return nextRetentionFloor(oldest ? [oldest] : [], cursor.head, cursor.requests.pending, cursor.requests.foreign);
 }
 
 /**
@@ -1495,8 +1497,14 @@ export class SessionLog<S extends RecordStore = RecordStore> {
       throw new Error('this log\'s store offers no search');
     }
 
+    const limit = options.limit ?? DEFAULT_SEARCH_LIMIT;
+
+    if (limit <= 0) {
+      return [];
+    }
+
     const live = (await this.cursorFor(sessionId)).spine.entries.map((entry) => entry.id);
-    const rows = await this.store.search(sessionId, query, live, options.limit ?? DEFAULT_SEARCH_LIMIT);
+    const rows = await this.store.search(sessionId, query, live, limit);
     const seen = new Set<EntryId>();
     const hits: SearchHit[] = [];
 

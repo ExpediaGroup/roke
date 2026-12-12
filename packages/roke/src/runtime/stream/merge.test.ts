@@ -322,6 +322,38 @@ function withTerminals<In, Out>(
 }
 
 describe('merge (admission)', () => {
+  test('a run of empty sources reopens admission even when there was nothing to deliver', async () => {
+    const sources = Array.from({ length: 10 }, () => fromArray<number>([]));
+    expect(await collect(merge(sources, { concurrency: 2, order: { kind: 'source' } }))).toEqual([]);
+  });
+
+  test('a parked head bounds finished sources waiting for their turn, then drains them in order', async () => {
+    const head = Promise.withResolvers<void>();
+    const ready = Promise.withResolvers<void>();
+    const started: number[] = [];
+    const gen = withTerminals(range(40), single(async (n) => {
+      started.push(n);
+
+      if (n === 0) {
+        await head.promise;
+      }
+
+      if (n === 3) {
+        ready.resolve();
+      }
+
+      return n;
+    }), 2);
+
+    const all = collect(gen);
+    await ready.promise;
+    await sleep(0);
+    const held = started.length;
+    head.resolve();
+    expect(await all).toEqual(Array.from({ length: 40 }, (_, n) => n));
+    expect(held).toBe(4);
+  });
+
   test('a consumer that stops reading holds admission at `concurrency` once sources have finished', async () => {
     let started = 0;
 

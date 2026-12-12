@@ -389,6 +389,7 @@ const answerShape = {
   status: z.enum(['success', 'error']),
   output: modelFieldSchema.optional(),
   cut: answerCutSchema.optional(),
+  sessionState: fastJsonObjectSchema.optional(),
 };
 
 function decisionShape(object: PayloadObject) {

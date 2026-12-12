@@ -29,6 +29,27 @@ recordStoreConformance({ describe, it }, 'a put-then-CAS store over memory', () 
 // A lease that outlives every case: the suite frees each claim it takes with `release`, earlier than the log would, which the fence allows.
 recordStoreConformance({ describe, it }, 'memoryStore behind a lease that holds', () => leasingStore(memoryStore()), { search: true });
 
+test('an unchanged retention floor leaves the previously stored rows alone', async () => {
+  const store = memoryStore();
+  const { session: { sessionId } } = await new SessionLog(store).create('agent', 'u1');
+  const { epoch } = await store.claim(sessionId);
+  let reads = 0;
+  const first: StoredRow = {
+    get seq() {
+      ++reads;
+
+      return 1;
+    },
+    kind: 'entry',
+    stored: '{"seq":1}',
+  };
+  await store.append(sessionId, { epoch, expectedHead: 0, rows: [first], pending: 0, at: 1, floor: 1 });
+  reads = 0;
+  await store.append(sessionId, { epoch, expectedHead: 1, rows: [{ seq: 2, kind: 'entry', stored: '{"seq":2}' }], pending: 0, at: 2, floor: 1 });
+
+  expect(reads).toBe(0);
+});
+
 describe('a store that puts rows and then moves its head', () => {
   function row(seq: number, stored: string): StoredRow {
     return { seq, kind: 'entry', stored };

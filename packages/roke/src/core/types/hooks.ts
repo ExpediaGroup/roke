@@ -29,8 +29,8 @@ export interface TurnScope extends TurnIdentity {
 }
 
 /**
- * The counters (`iterations`, `elapsedMs`, `tokenUsage`, `actionLog`, `sessionState`) are the
- * loop's state at the moment the hook is called.
+ * Counters reflect the loop when the hook runs, except for `afterActionExecution`, which
+ * sees the snapshot taken when its call settled. Parallel calls can settle out of proposal order.
  */
 export interface HookContext extends TurnScope {
   readonly iterations: number;
@@ -41,7 +41,7 @@ export interface HookContext extends TurnScope {
   readonly spine: readonly SpineEntry[];
   /**
    * Present when `HarnessConfig.sessionReducer` is configured. `afterActionExecution` sees its own
-   * call's result folded in, and every earlier result of the batch.
+   * call's result folded in, and every result recorded before it.
    */
   readonly sessionState?: Readonly<Record<string, unknown>>;
   /** The run's own signal (user abort and max-duration deadline); `hookTimeoutMs` bounds the hook regardless. */

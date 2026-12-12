@@ -33,8 +33,17 @@ type WorkerReply =
 
 const SOURCE = `
 const { parentPort, workerData } = require('node:worker_threads');
-const { DatabaseSync } = require('node:sqlite');
 const { readFileSync, rmSync } = require('node:fs');
+
+function openReadOnly(path) {
+  if (process.versions.bun) {
+    const { Database } = require('bun:sqlite');
+    return new Database(path, { readonly: true });
+  }
+
+  const { DatabaseSync } = require('node:sqlite');
+  return new DatabaseSync(path, { readOnly: true });
+}
 
 function metaOf(db, key) {
   return Number(db.prepare('SELECT value FROM meta WHERE key = ?').get(key).value);
@@ -43,7 +52,7 @@ function metaOf(db, key) {
 const { path, tempPath } = workerData;
 
 try {
-  const source = new DatabaseSync(path, { readOnly: true });
+  const source = openReadOnly(path);
 
   try {
     source.exec('PRAGMA busy_timeout = ${SLOT_BUSY_TIMEOUT_MS}');
@@ -53,7 +62,7 @@ try {
     source.close();
   }
 
-  const image = new DatabaseSync(tempPath, { readOnly: true });
+  const image = openReadOnly(tempPath);
   let head;
   let epoch;
 

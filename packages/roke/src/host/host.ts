@@ -23,7 +23,7 @@ import { assertOnConfigs, DEFAULT_HOOK_TIMEOUT_MS } from '../loop/index.js';
 import type { Harness, HarnessClosed } from '../harness/index.js';
 import type { RecordStore } from '../core/index.js';
 import type { AdmitResult, BlobsBound, SlotEvent, SlotImageResult } from '../session/index.js';
-import { createChannel, createListener, HOST_REF, refusedListener, requestNotice } from './channel.js';
+import { createChannel, createListener, DEFAULT_REPLAY_EVENTS, HOST_REF, refusedListener, requestNotice } from './channel.js';
 import type { Channel, HostEvent, Listener, RequestNoticeBody } from './channel.js';
 import { ephemeralOf, rejectTurn, requestInputOf, runTurn, settledTurn } from './turn.js';
 import type { ReplayNotice, TurnInput, AdmittedRequest } from './turn.js';
@@ -33,6 +33,8 @@ export interface HostPolicy {
   /** Every open slot whose head moved since its last image is imaged this often. `Infinity` disables. */
   imageEveryMs: number;
   maxResident: number;
+  /** Latest turn's events retained per session for reconnects. Zero keeps live delivery only. */
+  maxReplayEvents?: number;
   /** Host-wide. */
   maxInFlight: number;
   /** Replays of requests the log holds pending count toward it. */
@@ -214,11 +216,13 @@ const DEFAULT_POLICY: HostPolicy = {
   idleMs: 10 * 60_000,
   imageEveryMs: 60_000,
   maxResident: Infinity,
+  maxReplayEvents: DEFAULT_REPLAY_EVENTS,
   maxInFlight: Infinity,
   mailboxDepth: 64,
   maxAttempts: 3,
 };
 
+const RECOVERY_CONCURRENCY = 4;
 const DEFAULT_HARNESS_ID = 'default';
 // A live request's admission is its first attempt's marker, so no attempt record precedes it.
 const FIRST_ATTEMPT = 1;
@@ -329,12 +333,12 @@ const POLICY_RULES: Readonly<Record<keyof HostPolicy, PolicyRule>> = {
   idleMs: { unboundedOk: true },
   imageEveryMs: { unboundedOk: true },
   maxResident: { zeroOk: true, integer: true, unboundedOk: true },
+  maxReplayEvents: { zeroOk: true, integer: true },
   maxInFlight: { integer: true, unboundedOk: true },
   mailboxDepth: { integer: true },
   maxAttempts: { integer: true },
 };
 
-// A zero anywhere but `maxResident` would stop the host.
 function validatePolicy(entries: readonly (readonly [string, unknown])[]): void {
   for (const [field, value] of entries) {
     const rule = Object.hasOwn(POLICY_RULES, field) ? POLICY_RULES[field as keyof HostPolicy] : undefined;
@@ -448,7 +452,7 @@ export function createHost<S extends HostStore>(options: CreateHostOptions<S>): 
     let channel = channels.get(sessionId);
 
     if (!channel) {
-      channel = createChannel(sessionId, hostExecutionId, seqBase);
+      channel = createChannel(sessionId, hostExecutionId, seqBase, policy.maxReplayEvents);
       channels.set(sessionId, channel);
     }
 
@@ -1333,9 +1337,16 @@ export function createHost<S extends HostStore>(options: CreateHostOptions<S>): 
   function decided(sessionId: string, actor: Actor, admission: Admission): void {
     actor.admitting -= 1;
 
-    if (admission.kind === 'refused' && actors.get(sessionId) === actor && idle(actor)) {
-      evict(sessionId, 'refused');
+    if (actors.get(sessionId) !== actor || !idle(actor)) {
+      return;
     }
+
+    if (admission.kind === 'refused') {
+      evict(sessionId, 'refused');
+      return;
+    }
+
+    enforceResidency();
   }
 
   function refusedSend(sessionId: string, requestId: string, listener: Listener, error: RuntimeError): Turn {
@@ -1577,7 +1588,7 @@ export function createHost<S extends HostStore>(options: CreateHostOptions<S>): 
       throw closedError();
     }
 
-    const slots = recoverOptions?.slots ?? Array.from({ length: store.slots }, function (_, slot) { return slot; }).filter(function (slot) { return !releasing.has(slot); });
+    const slots = recoverOptions?.slots ?? Array.from({ length: store.slots }, (_, slot) => slot);
     const released = recoverOptions?.slots?.find(function (slot) { return releasing.has(slot); });
 
     // Skipping it would read as a slot that owed nothing.
@@ -1585,16 +1596,14 @@ export function createHost<S extends HostStore>(options: CreateHostOptions<S>): 
       throw CoreErrors.SESSION_FENCED.create(`Slot ${released} was released by this host`, { slot: released, scope: 'slot' });
     }
 
-    // Slots are independent, so a cold boot restores them at once rather than one after another.
-    const perSlot = await Promise.all(slots.map(async function (slot) {
-      return { slot, sessions: await owned.pendingSessions(slot) };
-    }));
+    const perSlot: string[][] = [];
 
-    if (closed) {
-      return { sessions: 0, pending: 0, failed: [] };
+    for (let i = 0; i < slots.length && !closed; i += RECOVERY_CONCURRENCY) {
+      const batch = slots.slice(i, i + RECOVERY_CONCURRENCY).filter((slot) => !releasing.has(slot));
+      perSlot.push(...await Promise.all(batch.map((slot) => owned.pendingSessions(slot))));
     }
 
-    return recoverSessions(perSlot.filter(function (entry) { return !releasing.has(entry.slot); }).flatMap(function (entry) { return entry.sessions; }));
+    return recoverSessions(perSlot.flat());
   }
 
   function releaseOn(owned: SlotOwnership, slot: number): Promise<SlotReleased> {
@@ -1756,6 +1765,13 @@ export function createHost<S extends HostStore>(options: CreateHostOptions<S>): 
     configure(next) {
       validatePolicy(Object.entries(next));
       Object.assign(policy, next);
+
+      if (next.maxReplayEvents !== undefined) {
+        for (const channel of channels.values()) {
+          channel.resizeReplay(next.maxReplayEvents);
+        }
+      }
+
       wakeWaiters();
       enforceResidency();
       sweepIdle();
