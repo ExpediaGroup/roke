@@ -37,9 +37,10 @@ import type {
   JsonValue,
   RuntimeError,
 } from '../core/index.js';
-import { CoreErrors, clip, deriveContext, eventsFor, toRuntimeError } from '../core/index.js';
-import type { LoopState, ExecutableContext, Spine } from '../runtime/index.js';
+import { CoreErrors, clip, deriveContext, eventsFor, prepareRecord, toRuntimeError } from '../core/index.js';
+import type { LoopState, ExecutableContext } from '../runtime/index.js';
 import {
+  answerBody,
   merge,
   runChild,
   callerIds,
@@ -61,6 +62,8 @@ function isCutOff(error: RuntimeError): boolean {
   return error.kind === 'interrupted' && (error.code === CoreErrors.CANCELLED.code || error.code === CoreErrors.ACTION_TIMEOUT.code);
 }
 
+type AnswerWriter = { answer(answer: Answer): void };
+
 type Refusal =
   | { readonly kind: 'too-large'; readonly error: ReturnType<typeof CoreErrors.RECORD_TOO_LARGE.create> }
   /** Too deep, or a `__proto__` key: what a parsed JSON value can still carry that the writer refuses. */
@@ -70,7 +73,7 @@ function isUnrecordable(error: unknown): error is RokeError {
   return CoreErrors.RECORD_TOO_DEEP.is(error) || (CoreErrors.VALIDATION_FAILED.is(error) && error.details?.reason === '__proto__ key');
 }
 
-function refusalOf(spine: Spine, answer: Answer): Refusal | undefined {
+function refusalOf(spine: AnswerWriter, answer: Answer): Refusal | undefined {
   try {
     spine.answer(answer);
 
@@ -96,7 +99,7 @@ interface Recorded {
 }
 
 // One attempt: what is left is the answer's own fields, so a second refusal is not the output's.
-function answerOnce(spine: Spine, answer: Answer): Answer {
+function answerOnce(spine: AnswerWriter, answer: Answer): Answer {
   const refused = refusalOf(spine, answer);
 
   if (refused) {
@@ -107,7 +110,7 @@ function answerOnce(spine: Spine, answer: Answer): Answer {
 }
 
 /** Halving bounds the attempts at log2 of the output's length. A cut the result bound made is replaced: the record cap decided the final size. */
-function clippedWithinCap(spine: Spine, answer: Answer & { readonly output: string }, refusal: Refusal & { readonly kind: 'too-large' }): Answer {
+function clippedWithinCap(spine: AnswerWriter, answer: Answer & { readonly output: string }, refusal: Refusal & { readonly kind: 'too-large' }): Answer {
   const { actionId, status, output } = answer;
   const { atLeastBytes, maxBytes } = refusal.error.details;
   const cut = { kind: 'clipped', cap: 'record', bytes: atLeastBytes, limit: maxBytes } as const;
@@ -137,7 +140,7 @@ function hasStringOutput(answer: Answer): answer is Answer & { readonly output: 
  * The writer's refusal is the measure, so an answer under the cap pays only the check it already
  * runs. Over it, a string keeps its head and any other value is dropped whole, its status kept.
  */
-function answerWithinCap(spine: Spine | undefined, answer: Answer, actionName: string): Recorded {
+function answerWithinCap(spine: AnswerWriter | undefined, answer: Answer, actionName: string): Recorded {
   if (!spine) {
     return { answered: answer };
   }
@@ -519,21 +522,6 @@ function isOwnReentry(event: ControlSuspendedEvent, plan: ActionPlan): event is 
   return event.details.mode === 'reenter' && plan.action.id === event.details.actionId;
 }
 
-/** So an action that completes without resuming a nested pause can be flagged. */
-async function* noteNestedPauses(
-  source: AsyncIterable<RuntimeEvent>,
-  actionExecutionId: string,
-  nestedPauses: Set<string>,
-): AsyncGenerator<RuntimeEvent> {
-  for await (const event of source) {
-    if (event.type === 'control.suspended' && event.executionId !== actionExecutionId) {
-      nestedPauses.add(actionExecutionId);
-    }
-
-    yield event;
-  }
-}
-
 function unresumableFailure(event: ControlSuspendedEvent, actionName: string, actionId: string): ExecutionFailedEvent {
   return eventsFor(event.executionId, event.producer, actionId).failed({
     code: CoreErrors.SUSPENDED.code,
@@ -673,7 +661,7 @@ function settledAnswer(plan: ActionPlan, settled: ExecutionCompletedEvent | Exec
   const { id: actionId, name } = plan.action;
 
   if (settled.type === 'execution.completed') {
-    const normalized = normalize(settled.result);
+    const normalized = normalize(settled.result, config.maxOutputBytes);
 
     if (normalized.kind === 'not-json') {
       const cause = errorText(normalized.cause);
@@ -705,6 +693,9 @@ interface StartedActionStream {
   readonly plan: ActionPlan;
   readonly executionId: string;
   readonly stream: AsyncGenerator<RuntimeEvent, void>;
+  hadNestedPause?: boolean;
+  staged?: ReturnType<typeof stageResult>;
+  appended?: Parameters<typeof noteRecords>[1];
   readonly startedAt: number;
   readonly handed: HandedInput;
 }
@@ -735,56 +726,110 @@ function startActionStream(
   return { plan, executionId, stream, startedAt, handed };
 }
 
-interface SettleActionEventOptions {
-  readonly event: ExecutionCompletedEvent | ExecutionFailedEvent | ControlSuspendedEvent;
-  readonly plan: ActionPlan;
-  readonly startedAt: number;
-  readonly handed: HandedInput;
-  readonly hadNestedPause: boolean;
-  readonly hasRemaining: boolean;
-  readonly config: LoopConfig;
-  readonly state: LoopState<Record<string, unknown>, ExecutedAction>;
-  readonly hooks: OnSources;
-  readonly hookCtx: HookContext | undefined;
-  readonly ctx: ExecutableContext;
-  readonly spine: Spine | undefined;
-  readonly results: Answer[];
-  readonly pending: unknown[] | undefined;
-  readonly records: ExecuteActionPlansOptions['records'];
+function recordAnswer(options: ExecuteActionPlansOptions, started: StartedActionStream, measured: Measured, results: Answer[]): Recorded {
+  const { records, state, config } = options;
+  const { plan, handed } = started;
+  const spine = spineOf(options);
+  const { action, executable } = plan;
+  const within = bounded(measured.answer, measured.bytes, config.maxOutputBytes);
+
+  if (!state.reduces || !records) {
+    const recorded = answerWithinCap(spine, within, action.name);
+    results.push(recorded.answered);
+
+    if (state.reduces) {
+      state.dispatch(executedAction(executable, action, recorded.answered.status, measured.bytes, handed.ran));
+    }
+
+    return recorded;
+  }
+
+  // A structured output can become an error at the record boundary. Decide its status before reducing once.
+  const checked = within.output !== null && typeof within.output === 'object' && within.status === 'success'
+    ? answerWithinCap({ answer: (answer) => { prepareRecord(answerBody(answer)); } }, within, action.name)
+    : { answered: within };
+
+  try {
+    state.dispatch(executedAction(executable, action, checked.answered.status, measured.bytes, handed.ran));
+  }
+  catch (error) {
+    // A refused reduction cannot turn a known side effect into an unknown one.
+    results.push(answerWithinCap(records, checked.answered, action.name).answered);
+    throw error;
+  }
+
+  const sessionState = state.sessionState as JsonObject;
+  const writer = { answer: (answer: Answer) => records.append({ ...answerBody(answer), sessionState }) };
+  const recorded = answerWithinCap(writer, checked.answered, action.name);
+  results.push(recorded.answered);
+
+  return checked.notJson === undefined ? recorded : { ...recorded, notJson: checked.notJson };
 }
 
-async function* settleActionEvent(options: SettleActionEventOptions): AsyncGenerator<RuntimeEvent> {
-  const { event, plan, startedAt, handed, hadNestedPause, hasRemaining, config, state, hooks, hookCtx, ctx, spine, results, pending, records } = options;
-  const action = plan.action;
+type Terminal = ExecutionCompletedEvent | ExecutionFailedEvent | ControlSuspendedEvent;
 
-  // Any other pause here is a delegate loop run in the executable's body, with no session to resume;
-  // the failure replaces it as terminal so the trace matches the error the model sees.
+function stageResult(options: ExecuteActionPlansOptions, started: StartedActionStream, event: Terminal, results: Answer[]) {
+  const { config, state, hooks, hookCtx } = options;
+  const { plan, startedAt } = started;
+  const { action } = plan;
   const settled = event.type === 'control.suspended' ? unresumableFailure(event, action.name, action.id) : event;
+  const measured = settledAnswer(plan, settled, config);
+  const { answered, notJson } = recordAnswer(options, started, measured, results);
 
-  yield settled;
+  state.addAction({ type: 'action_call', timestamp: Date.now(), name: action.name, durationMs: Date.now() - startedAt, status: answered.status });
+  const snapshot = hookCtx && hasHook(hooks, 'afterActionExecution') ? state.snapshot() : undefined;
+
+  return { answered, notJson: measured.notJson ?? notJson, snapshot };
+}
+
+function terminal(event: RuntimeEvent): event is Terminal {
+  return event.type === 'execution.completed' || event.type === 'execution.failed' || event.type === 'control.suspended';
+}
+
+/** A slow earlier source can delay delivery, but must not hold another side effect's result hostage. */
+async function* actionEvents(started: StartedActionStream, options: ExecuteActionPlansOptions, results: Answer[], expected: number): AsyncGenerator<RuntimeEvent> {
+  const { plan, executionId } = started;
+
+  for await (const event of started.stream) {
+    if (event.executionId !== executionId) {
+      if (event.type === 'control.suspended') {
+        started.hadNestedPause = true;
+      }
+    }
+    else if (options.records && results.length + 1 < expected && plan.executable.idempotent !== true && terminal(event)) {
+      if (event.type === 'control.suspended' && isOwnReentry(event, plan)) {
+        yield event;
+        continue;
+      }
+
+      started.staged = stageResult(options, started, event, results);
+      started.appended = await options.records.flush('result'); // crash-matrix: parallel results
+    }
+
+    yield event;
+  }
+}
+
+async function* settleActionEvent(options: ExecuteActionPlansOptions, started: StartedActionStream, event: Terminal, results: Answer[]): AsyncGenerator<RuntimeEvent> {
+  const { config, hooks, hookCtx, ctx, pending } = options;
+  const { plan, startedAt, handed, hadNestedPause } = started;
+  const action = plan.action;
+  yield event.type === 'control.suspended' ? unresumableFailure(event, action.name, action.id) : event;
+  yield* noteRecords(ctx, started.appended);
 
   if (event.type === 'control.suspended') {
     yield unresumableWarning(ctx, action.name, event.executionId);
   }
 
-  const measured = settledAnswer(plan, settled, config);
-
-  if (measured.answer.status === 'success' && pending && plan.executable.transientData && plan.executable.transientData.length > 0) {
-    pending.push(...plan.executable.transientData);
-  }
-
-  if (settled.type === 'execution.completed' && hadNestedPause) {
+  if (event.type === 'execution.completed' && hadNestedPause) {
     yield nestedPauseIgnoredWarning(ctx, action.name, event.executionId);
   }
 
-  state.addAction({ type: 'action_call', timestamp: Date.now(), name: action.name, durationMs: Date.now() - startedAt, status: measured.answer.status });
+  const { answered, notJson: cause, snapshot } = started.staged ?? stageResult(options, started, event, results);
 
-  const within = bounded(measured.answer, measured.bytes, config.maxOutputBytes);
-  // No yield between the answer and the push: a consumer that leaves at any yield finds the call answered once.
-  const { answered, notJson } = answerWithinCap(spine, within, action.name);
-  results.push(answered);
-
-  const cause = measured.notJson ?? notJson;
+  if (answered.status === 'success' && pending && plan.executable.transientData) {
+    pending.push(...plan.executable.transientData);
+  }
 
   if (cause !== undefined) {
     yield outputNotJsonWarning(ctx, action, event.executionId, cause);
@@ -794,27 +839,18 @@ async function* settleActionEvent(options: SettleActionEventOptions): AsyncGener
     yield outputCapWarning(ctx, action, event.executionId, answered.cut);
   }
 
-  if (state.reduces) {
-    state.dispatch(executedAction(plan.executable, action, answered.status, measured.bytes, handed.ran));
-  }
-
-  if (hasHook(hooks, 'afterActionExecution') && hookCtx) {
+  if (snapshot && hookCtx) {
     const outcome: ActionExecutionOutcome = frozenView({ action, answer: answered, status: answered.status, durationMs: Date.now() - startedAt, ...handed });
 
-    const settledCtx = withCounters(hookCtx, state.snapshot());
+    const settledCtx = withCounters(hookCtx, snapshot);
 
     yield* runHook({ sources: hooks, point: 'afterActionExecution', ctx, timeoutMs: config.hookTimeoutMs, call: (hook) => hook(settledCtx, outcome) });
-  }
-
-  // A side effect's result does not wait for its siblings; a re-runnable one rides the batch flush.
-  if (plan.executable.idempotent !== true && hasRemaining) {
-    yield* noteRecords(ctx, await records?.flush('result')); // crash-matrix: parallel results
   }
 }
 
 /** A throw out of the batch first answers every unanswered plan, so transcript and log stay balanced. */
 export async function* executeActionPlans(options: ExecuteActionPlansOptions): AsyncGenerator<RuntimeEvent, ActionPlansOutcome> {
-  const { plans, config, state, hooks, hookCtx, ctx, pending, records } = options;
+  const { plans, config, hooks, ctx, records } = options;
   const spine = spineOf(options);
   const results = options.results ?? [];
 
@@ -827,18 +863,11 @@ export async function* executeActionPlans(options: ExecuteActionPlansOptions): A
 
     const forbidden = callerIds(ctx);
     const layers = aroundLayers<ActionArgs>(hooks, 'aroundActionCall');
-    const nestedPauses = new Set<string>();
-    const actionStreams = plans.map(function (plan) {
-      const started = startActionStream(plan, config, ctx, layers, forbidden);
-      return { ...started, stream: noteNestedPauses(started.stream, started.executionId, nestedPauses) };
-    });
-
-    const planByExecutionId = new Map<string, { plan: ActionPlan; startedAt: number; handed: HandedInput }>(
-      actionStreams.map((t) => [t.executionId, { plan: t.plan, startedAt: t.startedAt, handed: t.handed }]),
-    );
-
+    const expected = results.length + plans.length;
+    const actionStreams = plans.map((plan) => startActionStream(plan, config, ctx, layers, forbidden));
+    const planByExecutionId = new Map(actionStreams.map((started) => [started.executionId, started]));
     const bufferWarnings: ControlWarningEvent[] = [];
-    const merged = merge(actionStreams.map((t) => t.stream), {
+    const merged = merge(actionStreams.map((started) => actionEvents(started, options, results, expected)), {
       concurrency: Infinity,
       order: { kind: 'source' },
       onBufferThreshold: function (sourceIndex, depth) {
@@ -873,29 +902,13 @@ export async function* executeActionPlans(options: ExecuteActionPlansOptions): A
         continue;
       }
 
-      if (event.type !== 'execution.completed' && event.type !== 'execution.failed' && event.type !== 'control.suspended') {
+      if (!terminal(event)) {
         yield event;
         continue;
       }
 
       planByExecutionId.delete(event.executionId);
-      yield* settleActionEvent({
-        event,
-        plan: entry.plan,
-        startedAt: entry.startedAt,
-        handed: entry.handed,
-        hadNestedPause: nestedPauses.has(event.executionId),
-        hasRemaining: planByExecutionId.size > 0,
-        config,
-        state,
-        hooks,
-        hookCtx,
-        ctx,
-        spine,
-        results,
-        pending,
-        records,
-      });
+      yield* settleActionEvent(options, entry, event, results);
     }
 
     yield* noteRecords(ctx, await records?.flush('batch-settled')); // crash-matrix: result flush

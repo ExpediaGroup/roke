@@ -343,13 +343,21 @@ function bounded<T>(bound: BlobsBound | undefined, work: () => Promise<T>): Prom
   return timeout(work, bound?.timeoutMs ?? DEFAULT_BLOB_TIMEOUT_MS, { signal: bound?.signal, reason: SessionErrors.BLOB_TIMEOUT.code });
 }
 
-const SEARCH_SQL = `
-  SELECT seq, id, kind, snippet(entry_text, 0, '', '', '…', ${SNIPPET_TOKENS}) AS snippet
-  FROM entry_text
-  WHERE entry_text MATCH ? AND session_id = ? AND id IN (SELECT value FROM json_each(?))
-  ORDER BY bm25(entry_text)
-  LIMIT ?
-`;
+const SMALL_SEARCH_LIMIT = 16;
+const EXTRA_CANDIDATES = 2;
+
+function searchSql(filter: string): string {
+  return `
+    SELECT seq, id, kind, snippet(entry_text, 0, '', '', '…', ${SNIPPET_TOKENS}) AS snippet
+    FROM entry_text
+    WHERE entry_text MATCH ? AND session_id = ? ${filter}
+    ORDER BY bm25(entry_text)
+    LIMIT ?
+  `;
+}
+
+const CANDIDATES_SQL = searchSql('');
+const SEARCH_SQL = searchSql('AND id IN (SELECT value FROM json_each(?))');
 
 // Spelled as `sessions_listed_by_owner`'s own WHERE: SQLite uses a partial index only when the
 // query's WHERE implies it, and a bound flag never does.
@@ -957,6 +965,17 @@ class Slot {
 
   search(sessionId: string, match: string, liveIds: readonly EntryId[], limit: number): SearchHit[] {
     this.flushBatch();
+    // A staged compaction can leave dead entries in the index until the next commit.
+    if (limit > 0 && limit <= SMALL_SEARCH_LIMIT) {
+      const take = limit + EXTRA_CANDIDATES;
+      const candidates = this.db.query<SearchHit, [string, string, number]>(CANDIDATES_SQL).all(match, sessionId, take);
+      const hits = candidates.filter((row) => liveIds.includes(row.id));
+
+      if (hits.length >= limit || candidates.length < take) {
+        return hits.slice(0, limit);
+      }
+    }
+
     return this.db.query<SearchHit, [string, string, string, number]>(SEARCH_SQL).all(match, sessionId, JSON.stringify(liveIds), limit);
   }
 

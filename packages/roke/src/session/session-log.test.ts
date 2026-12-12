@@ -1669,6 +1669,25 @@ describe('SessionLog over a store it does not know', () => {
     expect((await store.meta(session.sessionId))?.head).toBe(3);
   });
 
+  test('saving a live cursor computes retention without walking old entries', async () => {
+    const log = new SessionLog(memoryStore());
+    const session = await opened(log);
+    const open = (await log.open(session.sessionId))!;
+    const entries = open.writer().entries;
+    const first = entries[0]!;
+    let reads = 0;
+    Object.defineProperty(entries, 0, { configurable: true, get() {
+      ++reads;
+
+      return first;
+    } });
+
+    await open.save(open.session);
+    await open.release();
+
+    expect(reads).toBe(0);
+  });
+
   test('the resident cursors never pass maxResidentSessions, and the least recently used session is the one dropped', async () => {
     const log = new SessionLog(memoryStore(), { maxResidentSessions: 2 });
     const a = await opened(log);

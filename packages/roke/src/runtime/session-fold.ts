@@ -113,8 +113,8 @@ export interface FoldResult {
   /** The latest decision on the live spine. */
   readonly finalDecision: SpineEntry | undefined;
   /**
-   * `undefined` with no `state` record: the loop owns its defaults. The latest record as written,
-   * except that its `resume` is an event: see `resumed`.
+   * The latest control state, including any later answer's reducer checkpoint.
+   * Absent until the first state or checkpoint. See `resumed` for the latest resume claim.
    */
   readonly state: ReducedState | undefined;
   /** The latest resume claim in range, kept across later `state` records; only a newer claim replaces it. */
@@ -196,7 +196,7 @@ export interface DecisionBody {
   readonly body?: JsonValue;
 }
 
-export type AnswerBody = { readonly kind: 'entry'; readonly entry: 'answer' } & Answer;
+export type AnswerBody = { readonly kind: 'entry'; readonly entry: 'answer'; readonly sessionState?: JsonObject } & Answer;
 
 export type SummaryBody = { readonly kind: 'entry'; readonly entry: 'summary' } & Summary;
 
@@ -251,6 +251,8 @@ function entryOf(id: EntryId, seq: number, body: EntryBody): SpineEntry {
 
 /** The fold's rules over the live spine, numbered by the caller: a fold by the records it folds, a bare spine by a count. */
 export interface LiveSpine {
+  /** The lowest live sequence, even when a newer summary precedes it. */
+  oldest(): SpineEntry | undefined;
   readonly entries: readonly SpineEntry[];
   /** Every action id the live entries hold. */
   readonly callIds: ReadonlySet<string>;
@@ -503,6 +505,15 @@ export function liveSpine(): LiveSpine {
   const openings = new Map<string, EntryId>();
   const head = new Map<EntryId, number>();
   let finalDecision: SpineEntry | undefined;
+  let oldest: SpineEntry | undefined;
+
+  function keep(entry: SpineEntry): void {
+    entries.push(entry);
+
+    if (!oldest || entry.seq < oldest.seq) {
+      oldest = entry;
+    }
+  }
 
   function admit(entry: SpineEntry): void {
     if (entry.kind === 'decision') {
@@ -534,7 +545,7 @@ export function liveSpine(): LiveSpine {
       }
     }
 
-    entries.push(entry);
+    keep(entry);
   }
 
   function forget(entry: SpineEntry): void {
@@ -559,6 +570,9 @@ export function liveSpine(): LiveSpine {
     open,
     answerOf,
     openings,
+    oldest() {
+      return oldest;
+    },
     final() {
       return finalDecision;
     },
@@ -619,9 +633,10 @@ export function liveSpine(): LiveSpine {
 
       // In place, so a reference held across a compaction stays live.
       entries.length = 0;
+      oldest = undefined;
 
       for (let i = 0; i < next.length; ++i) {
-        entries.push(next[i]!);
+        keep(next[i]!);
       }
     },
   };
@@ -1044,7 +1059,7 @@ export interface SessionFold {
   head: number;
   /** The read's, raised by each `state` that carries a higher one: this is the fold from it, whatever below it a store still keeps. */
   floor: number;
-  /** The latest record as written, except that its `resume` is an event: see `resumed`. */
+  /** The latest control state including any later answer's reducer checkpoint. */
   state: ReducedState | undefined;
   /** The latest resume claim, kept across later `state` records; only a newer claim, or a floor past its seq, replaces it. */
   resumed: ResumeClaim | undefined;
@@ -1220,6 +1235,11 @@ export function applyRecord(fold: SessionFold, seq: number, record: FoldedRecord
   switch (record.kind) {
     case 'entry':
       fold.spine.entry(seq, record);
+
+      if (record.entry === 'answer' && record.sessionState !== undefined) {
+        fold.state = { retainedFromSeq: fold.floor, ...fold.state, sessionState: record.sessionState };
+      }
+
       break;
     case 'compaction':
       fold.spine.compaction([record], seq, fold.floor, pinnedOf(fold));

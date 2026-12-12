@@ -114,6 +114,70 @@ describe('HookContext counters at every hook point', () => {
     expect(result.metadata.actionLog.map((a) => a.type)).toEqual(['model_call', 'action_call', 'action_call', 'action_call', 'action_call', 'model_call', 'action_call', 'model_call']);
   });
 
+  test('a rejected reducer checkpoint fails the turn but preserves the known result and last valid state', async () => {
+    const harness = await openHarness({
+      store: memoryStore(),
+      model: scriptedModel([[{ name: 'good', toolUseId: 'a', input: {} }]]),
+      executables: [tool('good')],
+      initialSessionState: { count: 0 },
+      sessionStateSchema: z.object({ count: z.number() }),
+      sessionReducer: () => ({ count: 'invalid' }),
+    });
+
+    const result = await drain(harness.turn({ input: 'go' }));
+    const fold = await harness.log.inspect(result.sessionId);
+
+    expect(result.outcome).toBe('failure');
+    expect(result.error?.message).toContain('sessionStateSchema');
+    expect(fold?.entries.at(-1)).toMatchObject({ kind: 'answer', status: 'success', output: 'ok' });
+    expect(fold?.state?.sessionState).toEqual({ count: 0 });
+    await harness.close();
+  });
+
+  test('parallel hooks arrive in proposal order with the state at each settlement', async () => {
+    const release = Promise.withResolvers<void>();
+    const first = createExecutable({
+      name: 'slow',
+      kind: 'action',
+      description: 'Wait for the second result.',
+      schema: z.object({}),
+      execute: async () => {
+        await release.promise;
+
+        return 'ok';
+      },
+    });
+    const seen: unknown[] = [];
+    const harness = await openHarness({
+      store: memoryStore(),
+      model: scriptedModel([[{ name: 'slow', toolUseId: 'a', input: {} }, { name: 'fast', toolUseId: 'b', input: {} }], 'done']),
+      executables: [first, tool('fast')],
+      initialSessionState: { results: [] },
+      sessionReducer(state, action) {
+        if (action.actionId === 'b') {
+          release.resolve();
+        }
+
+        return { results: [...(state.results as string[]), action.actionId] };
+      },
+      on: { afterActionExecution(ctx, { action }) { seen.push([action.id, ctx.sessionState!.results]); } },
+    });
+
+    const completed: string[] = [];
+    const turn = harness.turn({ input: 'go' });
+
+    for await (const event of turn.events) {
+      if (event.type === 'execution.completed' && event.producer.kind === 'action') {
+        completed.push(event.producer.name);
+      }
+    }
+
+    expect((await turn.result).outcome).toBe('success');
+    expect(completed).toEqual(['slow', 'fast']);
+    expect(seen).toEqual([['a', ['b', 'a']], ['b', ['b']]]);
+    await harness.close();
+  });
+
   test('afterActionExecution\'s sessionState holds its own result and every earlier one of the batch', async () => {
     const settled: string[] = [];
     const seen = new Map<string, readonly string[]>();

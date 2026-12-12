@@ -129,6 +129,24 @@ describe('spineSearch', () => {
     expect(spineSearch({ entries: [] } as unknown as SessionWriter)).toBeUndefined();
   });
 
+  test('a ranked search for recent entries stops before reading the older prefix', async () => {
+    const spine = createSpine();
+    spine.append({ kind: 'entry', entry: 'opening', input: 'old' });
+    const second = spine.append({ kind: 'entry', entry: 'opening', input: 'one' });
+    const third = spine.append({ kind: 'entry', entry: 'opening', input: 'two' });
+    const entries = [...spine.entries];
+    let reads = 0;
+    Object.defineProperty(entries, 0, { get() {
+      ++reads;
+
+      return spine.entries[0];
+    } });
+    const records = { entries, search: async () => [second, third].map(({ id }) => ({ id })) } as unknown as SessionWriter;
+
+    expect(await spineSearch(records)!('recent')).toEqual([second, third]);
+    expect(reads).toBe(0);
+  });
+
   test('short-circuits on zero hits and filters out hits no longer on the live spine', async () => {
     const spine = createSpine();
     const first = spine.append({ kind: 'entry', entry: 'opening', input: 'hello' });

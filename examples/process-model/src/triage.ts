@@ -1,11 +1,12 @@
 // A model that is a rule, not an LLM: no provider, no prompt, no transcript. It pages only
 // when the ask offers the tool, since a call it was not shown is refused.
 import { z } from 'zod';
-import { createExecutable, asModel } from '@expediagroup/roke';
+import { CoreErrors, createExecutable, asModel } from '@expediagroup/roke';
 import type { Executable } from '@expediagroup/roke';
 
 const DEFAULT_LIMIT_CELSIUS = 80;
 const PAGE_ONCALL = 'page_oncall';
+const unknownOutcome = z.object({ code: z.literal(CoreErrors.ACTION_OUTCOME_UNKNOWN.code) });
 
 const readingSchema = z.object({ sensor: z.string(), celsius: z.number() });
 
@@ -24,6 +25,7 @@ export const pageOncall: Executable = createExecutable({
 export interface Triage {
   readonly reading: Reading | undefined;
   readonly paged: boolean;
+  readonly pageUnknown?: boolean;
 }
 
 function triageOf(): Triage {
@@ -41,7 +43,15 @@ export function triageModel(limitCelsius = DEFAULT_LIMIT_CELSIUS) {
         return { reading: entry.input as Reading, paged: false };
       }
 
-      return entry.kind === 'answer' && entry.status === 'success' ? { ...state, paged: true } : state;
+      if (entry.kind !== 'answer') {
+        return state;
+      }
+
+      if (entry.status === 'success') {
+        return { ...state, paged: true };
+      }
+
+      return unknownOutcome.safeParse(entry.output).success ? { ...state, pageUnknown: true } : state;
     },
     async *decide({ state, executables: tools }) {
       const { reading, paged } = state;
@@ -51,6 +61,10 @@ export function triageModel(limitCelsius = DEFAULT_LIMIT_CELSIUS) {
       }
 
       const { sensor, celsius } = reading;
+
+      if (state.pageUnknown) {
+        return { kind: 'finish', text: `Check whether on-call received the page about ${sensor} before paging again.`, detail: { ruleId: 'page-unknown' } };
+      }
 
       if (paged) {
         return { kind: 'finish', text: `On-call paged about ${sensor}.`, detail: { ruleId: 'paged' } };

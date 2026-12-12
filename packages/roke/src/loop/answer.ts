@@ -51,7 +51,7 @@ function serialized(value: unknown): { readonly kind: 'text'; readonly text: str
  * return would turn a side effect into an error the model may retry. A request's input, where
  * nothing has run, is held strictly by `recordedValue` instead.
  */
-export function normalize(value: unknown): Normalized {
+export function normalize(value: unknown, limit?: number): Normalized {
   if (typeof value === 'string') {
     return { kind: 'value', output: value, bytes: Buffer.byteLength(value) };
   }
@@ -70,8 +70,13 @@ export function normalize(value: unknown): Normalized {
     return { kind: 'not-json', cause: `a ${typeof value} has no JSON form` };
   }
 
-  // On text this function just produced.
-  return { kind: 'value', output: JSON.parse(result.text) as JsonValue, bytes: Buffer.byteLength(result.text) };
+  const bytes = Buffer.byteLength(result.text);
+  // A toJSON that returned a string still needs its decoded head for clipping.
+  if (limit !== undefined && bytes > limit && result.text[0] !== '"') {
+    return { kind: 'value', output: undefined, bytes };
+  }
+
+  return { kind: 'value', output: JSON.parse(result.text) as JsonValue, bytes };
 }
 
 /**

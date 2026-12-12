@@ -54,6 +54,27 @@ describe('process-model', () => {
     expect(toolRan).toBe(true);
   });
 
+  test('an interrupted page ends in an explicit unknown outcome without a second page', async () => {
+    let pages = 0;
+    const pager = createExecutable({
+      name: 'page_oncall',
+      kind: 'action',
+      description: 'Page on-call.',
+      schema: z.object({ sensor: z.string() }),
+      timeoutMs: 10,
+      async execute() {
+        pages += 1;
+        await new Promise<void>(() => { });
+      },
+    });
+    const agent = await harness(undefined, [pager]);
+    const result = await drain(agent.turn({ input: BOILER }));
+    await agent.close();
+
+    expect(pages).toBe(1);
+    expect(result.detail).toEqual({ ruleId: 'page-unknown' });
+  });
+
   test('a reading over the limit is not paged when the view does not offer the tool', async () => {
     const agent = await harness({ beforeExecutableSelection: (ctx) => ({ executables: ctx.executables.filter((tool) => tool.name !== 'page_oncall') }) });
     const events: RuntimeEvent[] = [];

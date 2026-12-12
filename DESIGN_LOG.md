@@ -342,7 +342,8 @@ the next flush and commit half a turn.
 **Why.** The store may be remote, where every flush as a commit is five or more round trips a turn.
 Three commit points are safety; the rest buy continuity a local store gets for a millisecond and a
 remote one may decline. A result flushes alone when a side effect already happened while a sibling
-may run for a long time.
+may run for a long time. It stages in its own source before the ordered merge can block it.
+Events and hooks still arrive in proposal order. Each hook sees the counters at its own settlement.
 
 **Rejected.**
 
@@ -395,8 +396,9 @@ compaction, folds each entry live as it is recorded, carries out each decision a
 harness gives the loop a store, tools and hooks, and the result is an agent, the thing that acts:
 "harness" is the kernel's noun, and an agent is a composition, not a kernel concept. The conformance
 suite asserts the state folded live equals the state rebuilt from the final spine. The loop's own
-reducer state is `sessionState`: kept for hooks and guards, committed with each turn, and so
-surviving a compaction, which a model's re-folded state is not. The pin is the open's: a turn opens
+reducer state is `sessionState`. A reduced answer carries the resulting state in its record,
+outside the model's spine, so every commit that saves the answer also saves its effect on guards
+and hooks. The turn's `state` keeps that checkpoint through compaction. The pin is the open's: a turn opens
 under `model.identity`, `'none'` being a pin too, a session is pinned at its first `state` record,
 and a mismatch fails `MODEL_MISMATCH` before anything is claimed.
 
@@ -410,7 +412,9 @@ call O(session) for every model. The `Decision` on the fold event: a rebuild has
 live must equal replay. A `decide` interface beside `Model`: it forwards two rows through a second
 name. Versioning a model per session beyond its `identity` pin: records are facts and the projection
 is the model's own. The identity pin as a log option: a bound delegate runs its branch on its
-parent's log and would write and check the parent's identity.
+parent's log and would write and check the parent's identity. Replaying a reducer from answers
+after a crash would lose the input a wrapper actually ran and the original size of a clipped
+output. Waiting until turn end to save it loses a committed answer's effect on a quota.
 
 ### A model call is a process, and every model has one path into the slot
 
@@ -1364,7 +1368,8 @@ the in-flight turn; serial order per session is the chain, and eviction is dropp
 because the state is in the log. `send` returns the events and the result folded from them; every
 turn ends as one start and one terminal and a failed result whatever went wrong, and a throw after
 the terminal is a progress event. Listeners are bounded and never stall the turn; the replay ring is
-for a reconnecting client, not history. A channel recreated after an eviction continues the host's
+for a reconnecting client. `maxReplayEvents` bounds the latest turn's retained events per session
+and can disable replay without affecting live delivery. A channel recreated after an eviction continues the host's
 sequence on this process, so a cursor from before it sits below the new channel's first event and
 resets. Host signals are events on the session's channel. What a subscriber missed, and why its
 stream ended or never began, are typed host notices (`StreamNotice`, `isStreamNotice`):
@@ -1382,6 +1387,8 @@ fence or a release. That fold is the package's (`seedRequestView`, `foldRequestV
 so a notice added without one does not compile, the reseed triggers one rule, and the notices exist
 for that projection. A stop then a send is serial on the chain. A stop on a session that owes
 nothing resolves `idle`. `recover()` reports a session it cannot read as failed and keeps scanning.
+Each scan reads up to four slots concurrently so a cold start bounds simultaneous image restores
+independently of the number of turns the host can run.
 
 **Why.** The host is kernel: what owns the harness and the log on one process. A caller has one
 path to handle and a subscriber sees one lifecycle shape for every turn. A committed turn's
@@ -1392,7 +1399,9 @@ knows the fact.
 **Rejected.** An actor as a loop with a restart: a restart is the next `send`. Refusing a send after
 a stop: the rule is one turn at a time per session, and the client has the stop's result. A silent
 empty replay when the ring cannot serve `after`: `ring reset` is emitted, because silence looked
-like nothing was missed. An event type of its own for a gap: `execution.progress` with a typed
+like nothing was missed. Serializing every event to enforce a byte cap would invoke consumer
+getters or `toJSON` during delivery, and serialized size cannot measure shared heap objects.
+An event type of its own for a gap: `execution.progress` with a typed
 message already carries it (axiom 9), as it does a request notice. Stream notices in
 `RequestNoticeDetails`: delivery facts the host alone produces, with no request rule. A per-channel
 token on the cursor, so a cursor from before a restart or from another worker resets too: deferred

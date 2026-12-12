@@ -234,10 +234,12 @@ export class MemoryStore implements RecordStore {
   }
 
   private moveFloor(held: Held, floor: number): PrunedRecords | undefined {
-    if (floor !== held.meta.floor) {
-      held.meta = { ...held.meta, floor };
-      held.flooredAt = held.meta.head;
+    if (floor === held.meta.floor) {
+      return undefined;
     }
+
+    held.meta = { ...held.meta, floor };
+    held.flooredAt = held.meta.head;
 
     if (this.retention === 'all') {
       return undefined;

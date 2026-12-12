@@ -664,7 +664,9 @@ function sessionDataOf(meta: CursorMeta, cursor: Cursor, spine: readonly SpineEn
 }
 
 function retentionFloor(cursor: Cursor): number {
-  return nextRetentionFloor(cursor.spine.entries, cursor.head, cursor.requests.pending, cursor.requests.foreign);
+  const oldest = cursor.spine.oldest();
+
+  return nextRetentionFloor(oldest ? [oldest] : [], cursor.head, cursor.requests.pending, cursor.requests.foreign);
 }
 
 /**

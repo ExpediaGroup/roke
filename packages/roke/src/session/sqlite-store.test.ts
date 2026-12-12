@@ -19,6 +19,36 @@ recordStoreConformance({ describe, it }, 'sqliteStore over slot files', () => sq
 recordStoreConformance({ describe, it }, 'sqliteStore in memory keeping every record', () => sqliteStore({ dir: ':memory:', retention: 'all' }), { search: true, retention: 'all' });
 recordStoreConformance({ describe, it }, 'sqliteStore over slot files keeping every record', () => sqliteStore({ dir: mkdtempSync(join(root, 'store-')), slots: 4, retention: 'all' }), { search: true, retention: 'all' });
 
+test('small searches skip serializing live ids and still fill the limit beyond stale high-ranked rows', async () => {
+  const store = sqliteStore({ dir: ':memory:', slots: 1 });
+  const sessionId = newSessionId('u1', 1);
+  await store.create({ sessionId, ownerId: 'u1', harnessId: 'agent', createdAt: 1 });
+  const { epoch } = await store.claim(sessionId);
+  const rows = Array.from({ length: 8 }, (_, index): StoredRow => {
+    const seq = index + 1;
+    const text = 'needle' + ' filler'.repeat(index);
+
+    return { seq, kind: 'entry', stored: JSON.stringify({ seq }), searchable: [{ id: String(seq), kind: 'opening', text }] };
+  });
+  await store.append(sessionId, { epoch, expectedHead: 0, rows, pending: 0, at: 1 });
+
+  let serialized = 0;
+  const live = ['2', '3', '8'];
+  Object.defineProperty(live, 'toJSON', { value() {
+    ++serialized;
+
+    return [...live];
+  } });
+  const ranked = await store.search(sessionId, 'needle', live, 2);
+  expect(ranked.map((hit) => hit.id)).toEqual(['2', '3']);
+  expect(serialized).toBe(0);
+
+  expect((await store.search(sessionId, 'needle', ['6', '8'], 2)).map((hit) => hit.id)).toEqual(['6', '8']);
+  expect((await store.search(sessionId, 'needle', live, 20)).map((hit) => hit.id)).toEqual(live);
+  expect(await store.search(sessionId, 'needle', live, 0)).toEqual([]);
+  store.closeHandles();
+});
+
 describe('a read creates no slot file', () => {
   test('a boot scan over a fresh directory creates no slot file', async () => {
     const dir = join(mkdtempSync(join(root, 'scan-')), 'store');

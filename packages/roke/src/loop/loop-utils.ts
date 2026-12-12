@@ -102,7 +102,17 @@ export function spineSearch(records: SessionWriter | undefined): ModelAsk['searc
       return [];
     }
 
-    const byId = new Map<EntryId, SpineEntry>(records.entries.map((entry) => [entry.id, entry] as const));
+    const entries = records.entries;
+    const wanted = new Set(hits.map((hit) => hit.id));
+    const byId = new Map<EntryId, SpineEntry>();
+
+    for (let i = entries.length - 1; i >= 0 && byId.size < wanted.size; --i) {
+      const entry = entries[i]!;
+
+      if (wanted.has(entry.id)) {
+        byId.set(entry.id, entry);
+      }
+    }
 
     return hits.flatMap((hit) => {
       const entry = byId.get(hit.id);

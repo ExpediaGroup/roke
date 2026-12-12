@@ -7,6 +7,34 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `HostPolicy.maxReplayEvents` controls how many events each session keeps for a reconnect.
+  The default stays at 2,048. Set it to zero for live delivery only. `host.configure` applies
+  changes to existing sessions immediately.
+
+### Fixed
+
+- A committed action answer now restores its reducer state after a worker dies mid-turn. When a
+  reducer is configured, the answer record carries an optional `sessionState` checkpoint. Upgrade
+  readers before writers, since older readers reject the extra field.
+- Under step commits, a completed side effect can commit while an earlier parallel call is
+  still running. The event stream keeps proposal order.
+- `merge` bounds the sources waiting behind a stalled head when concurrency is finite.
+- A duplicate send to a settled session respects the host's idle residency limit.
+- Slot imaging uses the native SQLite driver on both Bun and Node.
+- The process-model example asks the operator to check an uncertain page before retrying.
+
+### Performance
+
+- Small SQLite searches check ranked candidates first, falling back to the full live filter
+  when needed. The loop resolves hits without building a map of the entire session.
+- Each slotted `host.recover()` scan reads up to four slots concurrently, including when
+  restoring cold slots from blob storage.
+- Saving a resident session skips a scan of its live entries. The memory store also skips
+  pruning when the retention floor is unchanged.
+- Oversized structured action results skip parsing when the result bound drops them whole.
+
 ## [0.1.1]
 
 ### Fixed

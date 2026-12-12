@@ -17,6 +17,8 @@ bun run example process-model
   the session log.
 - **Same kernel guarantees.** The rule runs inside `openHarness` over `sqliteStore`, inherits
   bounds, hooks (`beforeExecutableSelection`), crash recovery, and durable session history.
+  If the page might already have gone out, the rule finishes with `page-unknown` and asks the
+  operator to check delivery before paging again.
 
 ```ts
 import { openHarness, sqliteStore } from '@expediagroup/roke';

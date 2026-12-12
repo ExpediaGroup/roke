@@ -28,6 +28,11 @@ Which reasons commit is the session log's commit policy, below; the loop only na
 request's admission, a re-run's `attempt` and a settlement the host writes are the log's own
 writes and always commit.
 
+A parallel side effect can reach `result` while an earlier call still runs. Its events wait
+for that call in proposal order. When a `sessionReducer` runs, the answer record includes the
+resulting `sessionState` within the same record cap. The fold restores the checkpoint without
+invoking the reducer again. The next turn-end `state` carries it through compaction.
+
 A commit appends a contiguous group of records in one SQLite transaction. The transaction also
 updates the session head, pending-request count, retention floor, full-text index, and change
 feed as applicable. It commits all of those changes or none of them.

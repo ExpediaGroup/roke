@@ -28,7 +28,7 @@ export type MergeOrder<T> =
   | { readonly kind: 'terminals'; readonly isTerminal: (event: T) => boolean };
 
 export interface MergeOptions<T> {
-  /** A source holds its slot until the consumer has read its buffered events: a slow consumer backpressures admission. */
+  /** Buffered events hold a slot. At most twice this many sources can wait for ordered delivery. */
   readonly concurrency: number;
   /** `terminals`: events come out live, except each source's terminal, held and released in source order. */
   readonly order: MergeOrder<T>;
@@ -96,6 +96,8 @@ export async function* merge<T>(
     throw new Error(`maxBufferedPerSource must be a positive integer, got ${String(cap)}`);
   }
 
+  // One extra wave may finish behind a parked head, including sources with no events.
+  const window = concurrency + concurrency;
   const root = rootScope({ signal });
   const admissionDrive = run(root, pullSources(sources));
   root.signal.addEventListener('abort', function () { notify(); }, { once: true });
@@ -128,7 +130,7 @@ export async function* merge<T>(
     fn?.();
   }
 
-  // Frees the slot even while its terminal is held behind a slower head, so the head cannot stall admission.
+  // A held terminal frees its running slot but still counts toward the delivery window.
   function freeSlotIfDrained(lane: Lane<T>): void {
     if (lane.done && lane.buffer.length === 0 && !lane.slotFreed) {
       lane.slotFreed = true;
@@ -240,9 +242,13 @@ export async function* merge<T>(
     lane.drain = drain(lane);
   }
 
+  function canAdmit(): boolean {
+    return !sourceDone && !root.signal.aborted && inFlight < concurrency && lanes.length < window;
+  }
+
   async function admit(): Promise<void> {
     try {
-      while (!sourceDone && !root.signal.aborted && inFlight < concurrency) {
+      while (canAdmit()) {
         const next = await admissionDrive.next();
 
         if (next.done) {
@@ -266,7 +272,7 @@ export async function* merge<T>(
   }
 
   function ensureAdmitting(): void {
-    if (admission || sourceDone || root.signal.aborted || inFlight >= concurrency) {
+    if (admission || !canAdmit()) {
       return;
     }
 
@@ -344,6 +350,9 @@ export async function* merge<T>(
         await new Promise<void>(function (resolve) { wake = resolve; });
         continue;
       }
+
+      // Taking past empty sources can reopen the window without yielding an item.
+      ensureAdmitting();
 
       if (sourceDone && lanes.length === 0) {
         return;

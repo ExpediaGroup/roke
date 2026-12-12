@@ -157,7 +157,18 @@ export function validateSessionState(
 function buildLoopState(config: PipelineConfig, session: SessionData): LoopState<Record<string, unknown>, ExecutedAction> {
   const sessionState = session.sessionState ?? config.initialSessionState ?? {};
   validateSessionState(config.sessionStateSchema, sessionState, session.sessionId, 'restore');
-  return new LoopState(sessionState, config.sessionReducer);
+  const { sessionReducer, sessionStateSchema } = config;
+
+  if (!sessionReducer || !sessionStateSchema) {
+    return new LoopState(sessionState, sessionReducer);
+  }
+
+  return new LoopState(sessionState, function (state, action) {
+    const next = sessionReducer(state, action);
+    validateSessionState(sessionStateSchema, next, session.sessionId, 'save');
+
+    return next;
+  });
 }
 
 /**

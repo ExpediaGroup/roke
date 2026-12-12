@@ -345,10 +345,12 @@ and `kind`.
 
 The model's state is the model's alone. What hooks, guards and extensions keep about a session
 (spend, quotas, ids the executables created, export totals) is `sessionState`: `openHarness({
-initialSessionState, sessionReducer })` folds it from every action's answer, hooks read it as
-`ctx.sessionState` (as it stands when the hook runs: `afterActionExecution` sees its own call's
-result folded in), and it is committed with each turn, so it survives a compaction that drops the
-messages it came from. The model never sees it.
+initialSessionState, sessionReducer })` folds it from executed actions. Each reduced answer saves
+its checkpoint within the record cap. Keep the state small to leave room for the answer. The
+turn also saves it through compaction. The model never sees it. Hooks read `ctx.sessionState`.
+For parallel calls, a side effect can commit before an earlier call finishes. Events and
+`afterActionExecution` hooks arrive in proposal order, each hook seeing its own settlement
+snapshot, including the results recorded before it.
 
 The ask is frozen, `executables` and `data` are copies, and `state` is the model's
 own object, which may be mutable, as `transcript` is. It carries `state`, `executables` (after
@@ -431,7 +433,7 @@ carry `[CONTENT_DETAIL_KEY]: true`; a partial or a terminal always commits:
 
 ```ts
 import { z } from 'zod';
-import { asModel, openHarness } from '@expediagroup/roke';
+import { asModel, CoreErrors, openHarness } from '@expediagroup/roke';
 import type { Executable } from '@expediagroup/roke';
 
 declare const pageOncall: Executable; // your `page_oncall` executable
@@ -441,7 +443,9 @@ const readingSchema = z.object({ sensor: z.string(), celsius: z.number() });
 
 type Reading = z.infer<typeof readingSchema>;
 
-interface Triage { reading?: Reading; paged: boolean }
+const unknownOutcome = z.object({ code: z.literal(CoreErrors.ACTION_OUTCOME_UNKNOWN.code) });
+
+interface Triage { reading?: Reading; paged: boolean; pageUnknown?: boolean }
 
 const triage = asModel<{ ruleId: string }, Triage>({
   input: readingSchema,
@@ -453,9 +457,21 @@ const triage = asModel<{ ruleId: string }, Triage>({
       return { reading: entry.input as Reading, paged: false };
     }
 
-    return entry.kind === 'answer' && entry.status === 'success' ? { ...state, paged: true } : state;
+    if (entry.kind !== 'answer') {
+      return state;
+    }
+
+    if (entry.status === 'success') {
+      return { ...state, paged: true };
+    }
+
+    return unknownOutcome.safeParse(entry.output).success ? { ...state, pageUnknown: true } : state;
   },
   async *decide({ state, executables }) {
+    if (state.pageUnknown) {
+      return { kind: 'finish', text: 'Check whether on-call received the page.', detail: { ruleId: 'page-unknown' } };
+    }
+
     if (!state.reading || state.paged) {
       return { kind: 'finish', text: state.paged ? 'on-call paged' : 'no reading', detail: { ruleId: 'done' } };
     }
@@ -677,9 +693,22 @@ ahead of the channel's head, after a restart or from another worker), the first 
 `ring reset` host event. A channel recreated after an eviction counts on from the highest sequence
 this process issued, so a cursor from before it resets; after a restart or on another worker the
 count starts at 1 again, and an old cursor that worker's channel has already caught up to replays
-its later events with no notice. `configure` sets the `HostPolicy` (residency, the in-flight cap,
-mailbox depth, the image interval, `maxAttempts`; a bad value throws naming the field) and does not
-touch the log.
+its later events with no notice.
+
+Each session keeps up to 2,048 events from the latest turn for reconnects. Set
+`policy.maxReplayEvents` at creation or call `host.configure({ maxReplayEvents: 128 })` to
+keep a shorter window. Use a non-negative integer. Zero disables replay and leaves live
+delivery running. Lowering the limit immediately discards the oldest events on existing channels.
+Raising it makes room for future events. The limit counts events, so one large tool result can
+still occupy substantial memory.
+
+`configure` also sets residency, the in-flight cap, mailbox depth, the image interval and
+`maxAttempts`. A bad value throws naming the field. Changes leave the log untouched.
+
+On a slotted store, `host.recover()` scans up to four slots at a time. Pass
+`host.recover({ slots })` to scan a subset. The scan limit is independent of `maxInFlight`,
+which controls running turns.
+
 No call on a session names its caller: the host serves whoever holds the session id. Authorize at
 the transport, before the call, with `SessionLog.ownerOf`; see "Act as the user". `create({ ownerId
 })` names the owner: the key a session is grouped by. One owner's sessions share a slot, list
@@ -730,7 +759,7 @@ bound, closes the extensions, then the store, and resolves with the harness's cl
 (`{ drained, extensions, store, errors }`: `store` is the store's imaging report, absent when its
 close threw, and that throw is in `errors`); queued turns end with `HOST_CLOSED` for their callers
 and stay pending in the log. A new host finds that work with `await host.recover()` at startup
-(or at the session's next `send`; `recover({ slots })` scans only those) and runs it, writing an
+(or at the session's next `send`) and runs it, writing an
 `op: 'attempt'` request record before each re-run and giving up with `REQUEST_ABANDONED` after
 `maxAttempts` (default 3). `host.release(slot)` hands one slot to another owner while the host
 keeps serving the rest: the slot's sessions are refused `SESSION_FENCED` from the call on, its

@@ -16,6 +16,7 @@
 
 import type {
   Answer,
+  JsonObject,
   ControlSuspendedEvent,
   GatedCall,
   RecordedAction,
@@ -25,6 +26,7 @@ import type {
 } from '../core/index.js';
 import { CoreErrors, eventsFor } from '../core/index.js';
 import type { SuspendDetails } from '../core/index.js';
+import { answerBody } from '../runtime/index.js';
 import type { ExecutableContext } from '../runtime/index.js';
 import { rejectAction, resolveActionBatch, executeActionPlans, unansweredResult } from './action-execution.js';
 import { errorAnswer } from './answer.js';
@@ -246,7 +248,13 @@ export async function* runActionPhase(options: ActionPhaseOptions): AsyncGenerat
 
       // A failed handoff body continues instead of suspending, so resume never fires for a call that never completed.
       if (deferredResults.some((result) => result.status === 'error')) {
-        answerAll(spine, deferredResults);
+        if (records && state.reduces && handoff[0]) {
+          records.append({ ...answerBody(handoff[0]), sessionState: state.sessionState as JsonObject });
+        }
+        else {
+          answerAll(spine, deferredResults);
+        }
+
         settled = deferredResults;
         closed = true;
         yield* noteRecords(ctx, await records?.flush('result')); // crash-matrix: defer body failed
