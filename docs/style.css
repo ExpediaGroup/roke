@@ -116,11 +116,16 @@ a:hover {
   padding: 52px 0 40px;
 }
 
+.hero-plain .lede + p {
+  margin-top: 14px;
+}
+
 .hero-plain {
   padding: 48px 0 36px;
 }
 
 h1 {
+  text-wrap: balance;
   font-size: clamp(32px, 5vw, 42px);
   font-weight: 600;
   line-height: 1.1;
@@ -252,6 +257,17 @@ pre {
 
 .code-wrap pre {
   margin: 0;
+  padding-right: 80px;
+}
+
+#agent-prompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sample summary {
+  cursor: pointer;
+  font-weight: 500;
 }
 
 pre code {
@@ -320,26 +336,6 @@ td:first-child {
   font-weight: 500;
 }
 
-td.num {
-  font-family: var(--mono);
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--ink);
-  white-space: nowrap;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  padding-right: 0;
-}
-
-td.num.signal {
-  color: var(--signal);
-}
-
-th.num {
-  text-align: right;
-  padding-right: 0;
-}
-
 /* ---- layouts & hairline structures ---- */
 .two {
   display: grid;
@@ -353,33 +349,40 @@ th.num {
   min-width: 0;
 }
 
-.kv-grid {
+.railway {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  margin: 18px 0;
+  grid-template-columns: auto min(12vw, 80px) 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+  font: 14px/1.5 var(--mono);
 }
 
-.kv-cell {
-  padding: 14px 16px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+.railway > div:first-child,
+.railway svg {
+  grid-row: 1 / 3;
 }
 
-.kv-cell dt {
-  font-family: var(--mono);
+.railway span {
+  display: block;
+  color: var(--muted);
   font-size: 12px;
-  font-weight: 500;
-  color: var(--ink);
-  margin: 0 0 4px;
 }
 
-.kv-cell dd {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
-  color: var(--ink-2);
+.railway svg {
+  width: 100%;
+  height: 80px;
+  fill: var(--signal);
+}
+
+.railway path {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+.railway path + path {
+  stroke: var(--signal);
 }
 
 /* ---- record tape / pipeline flow ---- */
@@ -456,6 +459,10 @@ th.num {
   margin-bottom: 8px;
 }
 
+.flow-step p {
+  font-size: 14px;
+}
+
 .flow-step ul {
   margin: 0;
   padding-left: 16px;
@@ -528,76 +535,6 @@ th.num {
   max-width: none;
 }
 
-/* ---- latency ladder ---- */
-.ladder {
-  display: grid;
-  gap: 9px;
-  margin-top: 16px;
-  font-size: 13px;
-}
-
-.ladder-row {
-  display: grid;
-  grid-template-columns: 190px 1fr 56px;
-  gap: 12px;
-  align-items: center;
-}
-
-.ladder-label {
-  color: var(--ink-2);
-}
-
-.ladder-track {
-  height: 8px;
-  background: var(--surface);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.ladder-bar {
-  height: 100%;
-  background: var(--ink);
-  border-radius: 2px;
-}
-
-.ladder-row.signal .ladder-label {
-  color: var(--ink);
-  font-weight: 500;
-}
-
-.ladder-row.signal .ladder-bar {
-  background: var(--signal);
-}
-
-.ladder-val {
-  font-family: var(--mono);
-  font-size: 12.5px;
-  text-align: right;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.ladder-scale {
-  grid-column: 2;
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted);
-  padding-top: 2px;
-}
-
-/* ---- plain lists ---- */
-ul.plain {
-  margin: 14px 0;
-  padding-left: 18px;
-  color: var(--ink-2);
-}
-
-ul.plain li {
-  margin: 6px 0;
-}
-
 /* ---- footer ---- */
 footer {
   display: flex;
@@ -627,14 +564,14 @@ footer .links {
 }
 
 /* ---- responsive ---- */
-@media (max-width: 700px) {
+@media (max-width: 740px) {
   .hero {
     grid-template-columns: 1fr;
-    padding: 36px 0 28px;
+    gap: 0;
+    padding: 30px 0;
   }
-  .hero-art {
-    width: 88px;
-    height: 88px;
+  .hero .hero-art {
+    display: none;
   }
   .two,
   .flow,
@@ -642,20 +579,39 @@ footer .links {
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  .kv-grid {
-    grid-template-columns: 1fr 1fr;
+  .railway {
+    grid-template-columns: min-content 12vw 1fr;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .tape {
+    grid-template-columns: repeat(2, 1fr);
   }
   .layer-row {
     grid-template-columns: 1fr;
     gap: 4px;
   }
-  .ladder-row {
-    grid-template-columns: 132px 1fr 52px;
+  td, th, .def-term, .def-desc, p, li {
+    overflow-wrap: anywhere;
+  }
+  .code-wrap pre {
+    padding: 46px 12px 14px;
+  }
+  .code-wrap .copy-btn {
+    top: 7px;
+    right: 8px;
+    min-height: 32px;
+  }
+  .wrap {
+    padding-inline: 16px;
+  }
+  .nav {
+    gap: 14px;
   }
 }
 
-@media (max-width: 480px) {
-  .kv-grid {
-    grid-template-columns: 1fr;
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }

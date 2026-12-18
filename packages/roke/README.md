@@ -1,81 +1,29 @@
 # Roke
 
-**The durable execution kernel for decision loops that outlive their workers: an LLM agent, a rule engine, a controller.**
+**Roke is a TypeScript kernel for building agents and autonomous systems that outlive their workers.**
 
-## What it guarantees, what you choose
-
-A session's continuity lives in its log, not in process memory. Roke splits a decision loop in two: the
-execution, which the kernel owns and guarantees, and every policy around it, which is a seam the
-consumer fills. A framework or SDK built on Roke inherits the first whatever it puts in the second.
-
-What holds the same way whatever makes the decisions — an LLM, a rule or a controller:
-
-- **Recorded intent.** An action is on the log before a body that is not safe to re-run starts,
-  so a worker that dies mid-way through such a call leaves a record of what it started
-  ("Durability").
-- **Explicit unknown outcomes.** A call that is not idempotent and lost its result is answered as
-  interrupted, outcome unknown, and never run again; an executable that can look its effect up says so
-  with `idempotent: true` ("Durability").
-- **Recovery by fold.** State is a fold over recorded facts. A replacement worker folds the
-  session's log, recovers the work it is owed and never re-runs work whose outcome is recorded
-  ("The idea", "Durability"; axiom 5 in `docs/axioms.md`).
-- **Fenced writes.** A later claim on a session fences the earlier writer: its next append fails
-  `SESSION_FENCED` and writes nothing ("Writing a store"; axiom 10).
-- **One terminal per execution.** Every execution streams events ending in one result, a failure
-  included, and a turn's terminal goes out only after its session is saved, or is the save's failure
-  ("Extending the loop"; axiom 2).
-- **Scopes and bounds.** Every execution runs in a scope with a finite envelope of time,
-  iterations, tokens and buffered data, and a delegate's bounds are never looser than its
-  parent's ("Extending the loop"; axioms 3 and 4).
-
-What the consumer chooses, each a seam with one contract rather than a setting:
-
-- **The decision maker.** A `Model` is `init`, `evolve` and `decide`: an LLM call, a rule, or
-  anything else that returns a `Decision`, proved by `modelConformance` ("The idea", "What a model
-  is").
-- **The state it decides over.** The model folds the session's entries into a state of its own
-  shape: a transcript, a counter, a plan, the latest sensor readings. Nothing makes it a message
-  list ("The idea").
-- **What one call sees.** `chatModel`'s window and compaction bound what is sent;
-  `beforeModelCall` adds context for one call (memory, a retrieved document, the date) that is
-  never persisted ("The window", "Extending the loop").
-- **Which executables exist and which may run.** `beforeExecutableSelection` chooses the executables a call may
-  name, and one it leaves out is denied if called. It does not hide one: `listedExecutables` (a
-  chat call's `listedTools`) still lists every registered executable, and a source that sends it
-  shows them all, so an executable the model must never see is one not registered.
-  `beforeActionExecution`, the harness `approval` and `guards` allow, pause for a person, deny or
-  stop ("Gating actions").
-- **What wraps each call.** `aroundModelCall` and `aroundActionCall` nest spans, retries, caches,
-  circuit breakers and redaction around the model and every action ("Extending the loop").
-- **How harnesses compose.** `harness.asExecutable` runs one harness as another's executable, in the parent's log,
-  under bounds never looser than the parent's ("Extending the loop", "Branches").
-- **Where the log lives.** `memoryStore` and `sqliteStore` ship; a `RecordStore` of your own
-  proves itself with `recordStoreConformance` ("Writing a store").
-- **What is built from the log.** Memory, a search index or analytics is a projection over the
-  change feed, not state the harness holds ("Projections").
-
-The hook table under "Extending the loop" names every hook, what it can change, how registrations
-combine and what a failure does. Five architectures on one kernel, in the repository:
-
-- a chat agent served by a host, with a window and long-term memory projected from the log:
-  `examples/one-log-host`;
-- a rule, not an LLM, as the model: `examples/process-model/src/triage.ts`;
-- a lead agent that delegates to a researcher agent as an executable, both in one log:
-  `examples/recipes/src/05-sub-agent`;
-- many workers over one shared Postgres log: `examples/scale-out`;
-- an external effect reconciled by key after a crash: `examples/tool-reconciliation`.
-
-Roke is a kernel for frameworks and SDKs: public primitives a consumer can recompose, and a
-conformance suite for each contract a consumer implements ("check your work" under "I want to…").
-It prescribes no working environment, memory or context policy, so one kernel runs a coding agent
-that works in files and a business-process agent that works in records and services. Model
-adapters, MCP, skills, observability, evaluation, scheduling and transports are built on these
-seams outside the package, and it ships no model-facing tool; `chat` ships the chat model as a
-convenience, built on the primitives alone.
-The shipped log keeps state local, so a turn costs microseconds before the model is called
-(`examples/one-log-host/README.md`).
+A `Model` defines its state, how that state evolves, and how it makes decisions. Roke
+maintains that state, executes the requested actions within limits, and records what
+happens. With a persistent store, another worker can pick up the work.
 
 ## The idea
+
+A **session** keeps the history of related turns. A **harness** binds your model to a store
+and a set of executables. Each **turn** starts with input or a resume and can include several
+decisions. Roke holds the state and calls `evolve` with one entry at a time. When the loop
+needs a decision, it passes the current state to `decide` as `ask.state`.
+
+| Model | What `evolve` builds | What `decide` does |
+|---|---|---|
+| Sensor rule | Latest reading and whether paging succeeded | Ask to page an engineer or finish |
+| Chat assistant | A transcript | Ask a provider for tool calls or a reply |
+| Program (concept) | A saved continuation and action answers | Run the program until it requests an action or finishes |
+
+An LLM can write a program that becomes the decision maker. A ticket router, for
+example, can use a team label directly and call a chat harness only when the label is missing.
+
+The program adapter can save a continuation in `Decision.body`. Roke records the decision
+and action answers. The adapter’s `evolve` pairs them so `decide` can resume the program.
 
 Three words the rest of this file leans on:
 
@@ -90,7 +38,7 @@ Three words the rest of this file leans on:
 ```
           you write                               the kernel does
 ┌──────────────────────────────┐   ┌─────────────────────────────────────────────┐
-│ Model<D, S>                  │   │ state = init(request)                       │
+│ Model<D, S, B>               │   │ state = init(request)                       │
 │   init(request)  → S         │◄──│ for m of spine: state = evolve(state, m)    │
 │   evolve(S, ev)  → S         │   │ loop:                                       │
 │   decide(ask)    → Decision  │──►│   d = decide(ask(state))  ← the model call  │
@@ -102,10 +50,8 @@ Three words the rest of this file leans on:
                                    └─────────────────────────────────────────────┘
 ```
 
-A **model** makes one decision from a state. It defines that state as a fold over what happened,
-but it never holds the state and never acts. The **loop** holds the state, carries out each
-decision, and asks again until the model decides to end. A **harness** gives the loop a store,
-executables and extensions, and the result is a **harness**, the thing that runs turns.
+The loop applies `init` and `evolve` to rebuild state before asking for a new decision.
+Only `decide` chooses actions. A rebuild makes no provider calls and runs no executables.
 
 - `init(request)` seeds the state from the turn's request, `{ kind: 'request', input }` (the JSON
   value the turn was sent) or `{ kind: 'resume', payload }`, and sees no history.
@@ -178,6 +124,36 @@ const provider = createResponsesProvider({ modelId: 'gpt-5.4', fetch }); // a fe
 const model = chatModel({ provider, system: 'You plan trips. Ask before booking.' });
 await using harness = await openHarness({ store: memoryStore(), model, executables });
 ```
+
+## What it guarantees, what you choose
+
+| Roke enforces | You choose |
+|---|---|
+| Rebuild state from recorded facts without repeating settled work. | Define the model and its state. Use a [persistent store](#writing-a-store) such as `sqliteStore` across restarts. |
+| Commit intent before a non-idempotent action. Report a missing outcome as unknown. | [Reconcile external effects](#durability). Set `idempotent: true` only when repeating a call is safe. |
+| Fence a stale writer with `SESSION_FENCED` when another worker claims the session. | Route work to the worker that owns the session. |
+| Bound time, iterations, tokens and buffers. Delegates inherit equal or tighter limits. | [Gate actions](#gating-actions) and compose harnesses with `asExecutable()`. |
+| End each execution with one result. A turn reports completion after saving or reports the save failure. | [Observe the stream](#extending-the-loop) and build [projections](#projections) from the change feed. |
+
+A session can span months of bounded turns. An action can suspend and the worker can
+exit. Your application handles scheduling, authenticates callbacks and [authorizes
+the resume](#act-as-the-user).
+
+Narrowing executable selection restricts calls. The full catalog remains visible through
+`listedExecutables` (`listedTools` in chat). Omit sensitive tools from registration.
+
+Five examples in the repository:
+
+| To see | Open |
+|---|---|
+| A rule that pages an engineer | `examples/process-model` |
+| Chat with memory projected from the log | `examples/one-log-host` |
+| A harness running as another’s action | `examples/recipes/src/05-sub-agent` |
+| Multiple workers sharing Postgres | `examples/scale-out` |
+| A payment reconciled after a crash | `examples/tool-reconciliation` |
+
+Roke ships no model-facing tools. Adapters, integrations and policies live outside the
+package. The optional `chat` module uses the same public primitives as a custom model.
 
 ## Install
 
@@ -254,7 +230,7 @@ const result = await turn.result;       // the same events, folded; never reject
 
 | I want to… | Use | Shown in |
 |---|---|---|
-| run a model durably with executables | `openHarness({ store, model, executables })` over `sqliteStore` or `memoryStore` | "One way in"; `examples/process-model` |
+| run a model durably with executables | `openHarness({ store, model, executables })` over `sqliteStore` or a persistent `RecordStore` | "The idea"; `examples/process-model` |
 | serve many sessions: stream, reconnect, recover after a restart | `createHost` from `roke/host`: `send`, `subscribe`, `recover`, `stop`, `fork` | "The host"; `examples/one-log-host` |
 | follow a session's requests from one stream: owed, running, settled | `seedRequestView`, `foldRequestView`, `RequestStatus` from `roke/host`; `isRequestNotice` to handle one notice yourself | "Following a session from one stream" |
 | tell a subscriber it missed events, or why its stream ended | `isStreamNotice`, `StreamNotice` from `roke/host` | "Following a session from one stream" |
@@ -263,6 +239,7 @@ const result = await turn.result;       // the same events, folded; never reject
 | send a value, not words: a reading, a job | `input` as any JSON on `turn` and `send`; `Model.input` refuses a malformed one before it is recorded | "One way in"; "What a model is"; `examples/process-model` |
 | send text and an image in one turn | `input: chatContent([text, image])` on `turn` and `send` | "One way in" |
 | write a model that is not a chat | `asModel` with `stateless` or a state of your own (`transcript` if it reads chat messages); `reading` to keep a projection of each entry; `index` for what search finds it by; `foldModelState` for a loop of your own | "What a model is"; `examples/process-model/src/triage.ts` |
+| model a program that can request help | `asModel`, a continuation in `Decision.body` and a chat harness exposed via `asExecutable()` | "The idea" (concept), "What a model is" |
 | use an LLM as the model | `chatModel`, `chatProvider`, `systemPrompt` | "What a model is"; `examples/integrations/models` (the Responses API) |
 | ask for structured output | `outputSchema` on the request | "What a model is" |
 | pause for a person before an action runs | `on.beforeActionExecution`, the harness `approval`, `ApprovalDecision` | "Gating actions"; `examples/action-policy`; `examples/recipes/src/02-approval` (an executable's own `suspend`) |
@@ -367,9 +344,9 @@ kernel: first the `transientData` of the executables that succeeded since the la
 (the last structured-output failure), and two readers of the session's record, `spine()` (the live
 spine with its ids) and `search(query)`, present when the loop runs over a session log and read only
 when called. Nothing in an ask grows with the session, so a model that keeps a three-field state
-pays for three fields. The slot is `Model<D, S>`, and `openHarness({ store, model, executables })` returns
+pays for three fields. The slot is `Model<D, S, B>`, and `openHarness({ store, model, executables })` returns
 a `Harness` typed by it: `D` types the `detail` of its decisions, which reaches `TurnResult`, and
-`S` its state. The loop running a model is the turn: a turn's own execution is `kind: 'turn'`, and
+`S` its state. `B` types the JSON decision body that `evolve` can read later. The loop running a model is the turn: a turn's own execution is `kind: 'turn'`, and
 each model call under it is `kind: 'model'`, whatever the model; which model it is shows in the
 model call's producer `id` and `name`, never its kind, and who serves it in the producer's optional
 `provider`, an opaque string you name (`ChatSource.provider`, or `asModel`'s `ref`) and the kernel
@@ -390,8 +367,8 @@ is the model's own data, typed by `D` and carried to `TurnResult.detail` and the
 kernel never reads it, and it is never recorded in the spine.
 
 A model may declare an `identity`, `{ id, version }`. Every `state` record names the model the
-session is written under (`'none'` for a model with no identity), and a turn whose model is another
-is refused at open with `MODEL_MISMATCH`, so no model folds a session another wrote. `chatModel`
+session is written under (`'none'` for a model with no identity). If a turn supplies a different
+identity, Roke refuses it with `MODEL_MISMATCH` before rebuilding state. The identity of `chatModel`
 is `{ id: 'roke.chat', version: 1 }`, whatever its provider.
 
 The chat model ships ready, and it is a composition in `roke/chat`, not the kernel: `chatModel({
@@ -485,7 +462,11 @@ const triage = asModel<{ ruleId: string }, Triage>({
 
     yield { type: 'execution.progress', message: `checking ${sensor}` };
 
-    if (celsius > LIMIT_CELSIUS && executables.some((executable) => executable.name === 'page_oncall')) {
+    if (celsius > LIMIT_CELSIUS) {
+      if (!executables.some((executable) => executable.name === 'page_oncall')) {
+        return { kind: 'finish', text: 'Over limit, paging unavailable.', detail: { ruleId: 'over-limit-unpaged' } };
+      }
+
       return { kind: 'act', actions: [{ name: 'page_oncall', input: { sensor } }], detail: { ruleId: 'over-limit' } };
     }
 
@@ -493,8 +474,12 @@ const triage = asModel<{ ruleId: string }, Triage>({
   },
 }, { id: 'rules:triage', name: 'triage' });
 
-const harness = await openHarness({ store, model: triage, executables: [pageOncall] }); // Harness<RecordStore, { ruleId: string }>
-await harness.turn({ input: { sensor: 'boiler', celsius: 95 } }).result; // `'boiler'` alone is refused: INPUT_SCHEMA_INVALID
+await using harness = await openHarness({ store, model: triage, executables: [pageOncall] }); // Harness<RecordStore, { ruleId: string }>
+const turn = harness.turn({ input: { sensor: 'boiler', celsius: 95 } });
+for await (const event of turn.events) {
+  void event;
+}
+const result = await turn.result;
 ```
 
 `asModel` emits the call's one start and one terminal, so a model cannot forge its own
