@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "typescript": "^7.0.2"
   },
   "description": "One model adapter, the OpenAI Responses API: an example of writing a ChatSource over fetch"
 }

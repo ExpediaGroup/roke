@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "typescript": "^7.0.2"
   },
   "description": "A model that is not a chat adapter: a rule built with asModel that judges application state and drives the agent loop through openHarness over a sqliteStore",
   "needsCreds": false
