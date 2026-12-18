@@ -13,7 +13,7 @@ It is deliberately small. Judge every change by whether it keeps the kernel a ke
 | How code is written | `docs/code-style.md`, then `docs/review-patterns/` before you commit |
 | Running things | `bun run example` lists the examples (`examples/README.md`); `bun run bench` is the stress bench |
 | How the kernel works | `ARCHITECTURE.md`, by section: grep its `##` headings, don't read it whole |
-| The consumer's view | `packages/roke/README.md` (the task index under "I want to…", the hook table under "Extending the loop"); `packages/roke/AGENTS.md`, what a consumer's agent reads |
+| The consumer's view | `packages/roke/README.md` (the task index under "Task index", the hook table under "Extending the loop"); `packages/roke/AGENTS.md`, what a consumer's agent reads |
 | What the tests prove | `README.md` and `CONTRIBUTING.md` |
 | Why something is the way it is | `DESIGN_LOG.md`, short and by topic, readable whole: one entry per standing decision, with what was rejected; `CHANGELOG.md` for release notes |
 

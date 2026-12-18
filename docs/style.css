@@ -116,6 +116,42 @@ a:hover {
   padding: 52px 0 40px;
 }
 
+.overview .deck {
+  font-size: clamp(19px, 3vw, 23px);
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  text-wrap: balance;
+  margin-bottom: 18px;
+}
+
+.contract {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin: 22px 0;
+  font-size: 14px;
+}
+
+.contract code {
+  margin-right: 4px;
+  color: #b62e18;
+  font-weight: 500;
+}
+
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 22px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.jump a:first-child {
+  text-decoration-color: var(--signal);
+  text-decoration-thickness: 2px;
+}
+
 .hero-plain .lede + p {
   margin-top: 14px;
 }
@@ -304,6 +340,24 @@ pre .a {
   border-color: var(--line-strong);
 }
 
+.install {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.install .copy-btn {
+  position: static;
+  min-height: 32px;
+}
+
+.install pre {
+  grid-column: 1 / -1;
+  padding: 14px 10px;
+  margin: 8px 0 16px;
+  white-space: pre-wrap;
+}
+
 /* ---- tables ---- */
 table {
   width: 100%;
@@ -385,44 +439,75 @@ td:first-child {
   stroke: var(--signal);
 }
 
-/* ---- record tape / pipeline flow ---- */
-.tape {
+/* ---- recovery and decision flow ---- */
+.crash {
+  min-inline-size: 0;
+  margin: 22px 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.crash legend {
+  padding: 0;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.timeline {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-  margin: 18px 0 10px;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line-strong);
 }
 
-.tape-item {
-  padding: 10px 12px;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
+.timeline label {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  font-size: 14px;
+  cursor: pointer;
 }
 
-.tape-item.commit {
+.timeline input {
+  margin: 0;
+  accent-color: var(--signal);
+}
+
+.timeline label:hover {
   background: var(--surface);
 }
 
-.tape-seq {
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--muted);
+.timeline label:has(:checked) {
+  background: var(--ink);
+  color: var(--bg);
 }
 
-.tape-kind {
+.outcome {
+  display: none;
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 2fr .8fr;
+  gap: 22px;
+  padding: 18px 14px;
+  border-top: 1px solid var(--line-strong);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.timeline label:has(:checked) + .outcome {
+  display: grid;
+}
+
+.outcome b {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink-2);
+  font: 12px/1.5 var(--mono);
+}
+
+.outcome > div:last-child {
   font-family: var(--mono);
-  font-size: 12.5px;
   font-weight: 600;
-  color: var(--ink);
-  margin-top: 2px;
-}
-
-.tape-note {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 2px;
 }
 
 .flow {
@@ -584,8 +669,21 @@ footer .links {
     gap: 6px;
     font-size: 12px;
   }
-  .tape {
-    grid-template-columns: repeat(2, 1fr);
+  .timeline label {
+    flex-direction: column;
+    padding: 12px 4px;
+    gap: 6px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .outcome {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .outcome > div:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
   .layer-row {
     grid-template-columns: 1fr;

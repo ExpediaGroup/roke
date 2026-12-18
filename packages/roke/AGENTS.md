@@ -8,7 +8,7 @@ This file points; `README.md` beside it holds the text.
 - README.md "The idea": choose what makes decisions and the state it needs. Start with the
   simplest fit for the task, whether a rule, a program or chat.
 - README.md "What it guarantees, what you choose": execution guarantees and five examples.
-- README.md "I want to…": one row per job, each naming the symbol and the section that shows it.
+- README.md "Task index": one row per job, each naming the symbol and the section that shows it.
 - README.md "Gating actions": who rules on an action's input: the gate on the proposal,
   `aroundActionCall` layers may transform it, the executable's schema is the floor.
 - README.md "Act as the user": the kernel authorizes no caller; a session id is routing, not a

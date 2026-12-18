@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roke</title>
+<title>Roke · Durable execution in TypeScript</title>
+<meta name="description" content="A durable execution kernel for building the next generation of agentic and autonomous systems in TypeScript.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="evolve.css">
 </head>
@@ -19,14 +20,94 @@
     </nav>
   </header>
 
-  <div class="hero">
+  <div class="hero overview">
     <div>
-      <h1>Build agents that outlive their workers.</h1>
-      <p class="deck">Roke is a TypeScript kernel for durable decision loops.</p>
-      <p class="lede">Your model decides what happens next. Roke runs actions within limits, streams progress and records the results so another worker can continue.</p>
+      <h1>Roke</h1>
+      <p class="deck">A durable execution kernel for building the next generation of agentic and autonomous systems in TypeScript.</p>
+      <p>You define how your system makes decisions and what it needs to remember. Roke runs the decision loop, executes actions within limits and records the results so the system can recover after a crash.</p>
+      <p>You can build an agent or an entire agent framework from the same primitives.</p>
+      <nav class="jump" aria-label="Get started">
+        <a href="usage.html#models">Quickstart</a>
+        <a href="#evolve">Explore the loop</a>
+        <a href="https://github.com/ExpediaGroup/roke">GitHub ↗</a>
+      </nav>
     </div>
     <canvas class="px hero-art" data-sprite="isle" width="48" height="48" role="img" aria-label="One-bit pixel island with a grove and a small boat offshore"></canvas>
   </div>
+
+  <section id="beyond-chat">
+    <h2>A rule can drive the entire loop</h2>
+    <p>In a chat agent, an LLM reads a transcript and decides whether to call a tool. In a <a href="index.html?model=rule#evolve">boiler controller</a>, a rule reads a temperature and decides whether to page an engineer. Both implement Roke’s <code>Model</code>.</p>
+    <p>A rise from 60 °C to 75 °C might be normal during startup and unusual an hour later. The controller could use a fast model (System One) to recognize the heating cycle, and a reasoning model (System Two) to check unfamiliar patterns against maintenance records.</p>
+    <p>Your application sends the readings on a schedule. The controller can make most decisions in code and use inference only where it helps. The entire <a href="concept.html">loop</a> can run without a conversation.</p>
+    <div class="contract">
+      <div><code>init</code> Set the starting state</div>
+      <div><code>evolve</code> Apply a recorded entry</div>
+      <div><code>decide</code> Request actions or finish</div>
+    </div>
+    <p>Each decision maker can run in its own harness with the same execution guarantees. If a process crashes after saving a paging receipt, Roke rebuilds state from the log. It doesn’t need to ask the model to repeat the decision or send a second page.</p>
+  </section>
+
+  <section id="recovery">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <canvas class="px sec-art" data-sprite="tape" width="16" height="16" aria-hidden="true"></canvas>
+    </div>
+    <h2>Recovering a payment after a crash</h2>
+    <p>A billing agent requests a $42 charge and the process running it (the worker) dies. The next worker opens the same session in SQLite. Whether it needs to call the payment tool depends on what Roke recorded before the crash.</p>
+    <fieldset class="crash">
+      <legend>Choose when the worker crashes</legend>
+      <div class="timeline">
+        <label><input type="radio" name="crash" aria-describedby="before">Before the charge</label>
+        <div class="outcome" id="before">
+          <div><b>Session log</b>Charge requested</div>
+          <div><b>On recovery</b>Roke retries the call. The tool confirms the ledger has no charge for this ID, then charges $42.</div>
+          <div><b>Total charged</b>$0 → $42</div>
+        </div>
+        <label><input type="radio" name="crash" aria-describedby="charged" checked>After the charge</label>
+        <div class="outcome" id="charged">
+          <div><b>Session log</b>Charge requested</div>
+          <div><b>On recovery</b>Roke retries the call with the same ID. The tool finds the $42 charge and returns its receipt.</div>
+          <div><b>Total charged</b>$42 → $42</div>
+        </div>
+        <label><input type="radio" name="crash" aria-describedby="saved">After saving the receipt</label>
+        <div class="outcome" id="saved">
+          <div><b>Session log</b>Receipt saved</div>
+          <div><b>On recovery</b>Roke rebuilds state from the receipt without calling the payment tool.</div>
+          <div><b>Total charged</b>$42 → $42</div>
+        </div>
+      </div>
+    </fieldset>
+    <p>This tool looks up the payment by session and action ID before charging. If the ledger can’t confirm whether the charge went through, the tool returns an error. Set <code>idempotent: true</code> only if the tool is safe to retry.</p>
+    <p>Roke records intent before running a non-idempotent action. If the process dies before it records the result, Roke reports <code>ACTION_OUTCOME_UNKNOWN</code>. Your application has to verify the payment. Roke can’t guarantee exactly-once effects in another system.</p>
+    <p class="note">The illustration uses <a href="usage.html#recovery">the default commit policy</a>. Run the <a href="https://github.com/ExpediaGroup/roke/tree/main/examples/tool-reconciliation">offline example</a> from a checkout to kill the process at each step and check the simulated ledger.</p>
+    <div class="code-wrap">
+      <button type="button" class="copy-btn" data-copy="quickstart-code">Copy</button>
+      <pre id="quickstart-code">bun install
+bun run example tool-reconciliation</pre>
+    </div>
+  </section>
+
+  <section id="kernel">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <canvas class="px sec-art" data-sprite="gate" width="16" height="16" aria-hidden="true"></canvas>
+    </div>
+    <h2>Building on the kernel</h2>
+    <p>A harness connects a model to its actions and a store. You can run any harness on its own or <a href="usage.html#delegate">use a harness as an action</a> in another loop. It keeps its own state and tools, and the caller’s limits and approval rules still apply.</p>
+    <p>Roke’s chat model and harness use the same <a href="usage.html#modules">public primitives</a> available to you. If you’re building a framework, you can choose how to assemble them.</p>
+    <div class="def-list">
+      <div class="def-row">
+        <div class="def-term">Roke handles</div>
+        <p class="def-desc">Action execution, progress events, session history and recovery. Limits on time, iterations, tokens and buffers apply to delegates too.</p>
+      </div>
+      <div class="def-row">
+        <div class="def-term">You control</div>
+        <p class="def-desc">Decision logic, tools, integrations, planning and memory. Your application schedules work, routes it to workers and authorizes callers.</p>
+      </div>
+    </div>
+    <p class="note"><a href="https://github.com/ExpediaGroup/roke/blob/main/ARCHITECTURE.md">Architecture</a> · <a href="https://github.com/ExpediaGroup/roke/blob/main/docs/non-goals.md">Non-goals</a> · <a href="https://github.com/ExpediaGroup/roke/blob/main/docs/deployment.md#shutdown-and-rolling-deployment">Deployment and upgrade limits</a> · <a href="https://github.com/ExpediaGroup/roke/tree/main/examples/recipes">Five offline recipes</a></p>
+  </section>
 
   <section id="evolve" hidden aria-labelledby="evolve-title">
     <div class="demo-head">
@@ -79,72 +160,15 @@
 
   <section>
     <div class="sec-head">
-      <span class="sec-num">01</span>
+      <span class="sec-num">03</span>
       <canvas class="px sec-art" data-sprite="tower" width="16" height="16" aria-hidden="true"></canvas>
     </div>
-    <h2>What if the LLM writes the decision maker?</h2>
-    <p>In a chat agent, the LLM chooses when to call a tool. It could also write a program that makes those decisions itself.</p>
+    <h2>An LLM can write the decision maker</h2>
+    <p>A ticket router can read the team label directly. If the label is missing, the router can ask an LLM to infer the team from the title.</p>
     <pre>if (ticket.team) return ticket.team;
 return await tools.suggestTeam({ title: ticket.title });</pre>
-    <p>An adapter runs this program as a Roke model. Only tickets missing a team label reach the chat agent registered as <code>suggestTeam</code>.</p>
+    <p>An LLM could write that program once. An adapter would run it as a Roke model, so only tickets without a label would require another LLM call.</p>
     <p class="note"><a href="index.html?model=program#evolve">Step through the program</a> · <a href="concept.html#program">How the adapter resumes</a></p>
-  </section>
-
-  <section>
-    <div class="sec-head">
-      <span class="sec-num">02</span>
-      <canvas class="px sec-art" data-sprite="tape" width="16" height="16" aria-hidden="true"></canvas>
-    </div>
-    <h2>What survives a restart?</h2>
-    <p>Suppose a <a href="index.html?model=rule#evolve">sensor rule</a> pages an engineer. The session log distinguishes requesting a page from confirming delivery.</p>
-    <div class="tape" aria-label="Example sequence of records in a session log">
-      <div class="tape-item">
-        <div class="tape-seq">seq 41</div>
-        <div class="tape-kind">opening</div>
-        <div class="tape-note">turn input</div>
-      </div>
-      <div class="tape-item">
-        <div class="tape-seq">seq 42</div>
-        <div class="tape-kind">decision</div>
-        <div class="tape-note">page engineer</div>
-      </div>
-      <div class="tape-item commit">
-        <div class="tape-seq">seq 43</div>
-        <div class="tape-kind">action-intent</div>
-        <div class="tape-note">flushed before effect</div>
-      </div>
-      <div class="tape-item">
-        <div class="tape-seq">seq 44</div>
-        <div class="tape-kind">answer</div>
-        <div class="tape-note">page sent</div>
-      </div>
-      <div class="tape-item">
-        <div class="tape-seq">seq 45</div>
-        <div class="tape-kind">decision</div>
-        <div class="tape-note">finish</div>
-      </div>
-      <div class="tape-item commit">
-        <div class="tape-seq">seq 46</div>
-        <div class="tape-kind">state</div>
-        <div class="tape-note">control state</div>
-      </div>
-    </div>
-    <p>With a persistent store, a replacement worker can read the receipt at 44 without paging twice. If the log ends at 43, delivery is <a href="usage.html#recovery">unknown</a>.</p>
-  </section>
-
-  <section>
-    <div class="sec-head">
-      <span class="sec-num">03</span>
-      <canvas class="px sec-art" data-sprite="scroll" width="16" height="16" aria-hidden="true"></canvas>
-    </div>
-    <h2>Try it locally</h2>
-    <p>From a Roke checkout, run five offline recipes covering tool calls, approval, crash recovery, storage and delegation.</p>
-    <div class="code-wrap">
-      <button type="button" class="copy-btn" data-copy="quickstart-code">Copy</button>
-      <pre id="quickstart-code">bun install
-bun run example recipes</pre>
-    </div>
-    <p class="note"><a href="usage.html#models">Build the sensor rule</a> · <a href="https://github.com/ExpediaGroup/roke">Get the repository</a></p>
   </section>
 
   <section>
@@ -153,7 +177,7 @@ bun run example recipes</pre>
       <canvas class="px sec-art" data-sprite="boat" width="16" height="16" aria-hidden="true"></canvas>
     </div>
     <h2>Beyond agents</h2>
-    <p>In Clockwork City, scrub back to the first second and raise the bridge. Watch what happens to the east bank when its fuel train can’t get through.</p>
+    <p>In Clockwork City, the east bank depends on a fuel train. Scrub back to the first second and raise the bridge to see how long the lights stay on.</p>
     <figure class="railway" aria-label="Two simulations share the same approach to the bridge">
       <div>Train approaches</div>
       <svg viewBox="0 0 80 80" preserveAspectRatio="none" aria-hidden="true">
@@ -164,7 +188,7 @@ bun run example recipes</pre>
       <div><span>Original</span>Train crosses → Lights on</div>
       <div><span>Fork</span>Train waits → Lights off</div>
     </figure>
-    <p>Roke forks the session at the selected second. The simulation computes the new path. Scrubbing reads recorded positions without running another turn.</p>
+    <p>Scrubbing reads recorded positions. Raising the bridge forks the session at the selected second, so the simulation can run both timelines side by side.</p>
     <p class="note">Run <code>bun run example clockwork-city</code> · <a href="usage.html#tasks">Fork a session</a></p>
   </section>
 

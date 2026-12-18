@@ -4,7 +4,7 @@ The consumer's view is `packages/roke/README.md` and `packages/roke/AGENTS.md`, 
 mostly, by agents building on the package. Tests hold what a machine can check (the tarball carries
 both files, `AGENTS.md` quotes only real headings, every `ts` block compiles); these are the rest.
 
-- **A new consumer job with no row in "I want to…".** A change that adds a public symbol, seam or
+- **A new consumer job with no row in "Task index".** A change that adds a public symbol, seam or
   option a consumer would reach for, and no index row names it, or a row still names the old one.
   Each row's symbol is exported, and the section and example it cites show that symbol.
 - **An error a consumer can reach that names no fix.** A new or edited `throw` or failed result

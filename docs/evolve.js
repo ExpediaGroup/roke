@@ -37,10 +37,10 @@
       },
       answer: 'Page sent',
       captions: [
-        'Roke passes the opening to evolve. The rule sets the reading to 95 °C and paged to false.',
-        'Roke saved the intent and started paging. Replace the worker now to interrupt it before the receipt arrives.',
-        'Roke records a successful answer. Only now does evolve set paged to true.',
-        'The rule sees paged is true and finishes. Two model calls, zero LLM calls.',
+        'The rule reads 95 °C from the opening. It has no receipt for this reading, so paged starts as false.',
+        'Roke recorded intent before calling the pager. Replace the worker now to interrupt the call before it returns a receipt.',
+        'Roke records the receipt and evolve sets paged to true.',
+        'The rule checks paged and finishes the turn. Both decisions ran in code.',
       ],
     },
     chat: {
@@ -68,14 +68,14 @@
       },
       answer: '5',
       captions: [
-        'Roke passes the opening to evolve. The chat model adds a user message to the transcript.',
-        'The assistant requests a tool. Its call becomes the next message.',
-        'Roke records the calculator’s answer. Chat adds a tool message to the transcript.',
+        'The chat model adds the question to the transcript as a user message.',
+        'The assistant asks the calculator to add 2 and 3. The transcript now includes that call.',
+        'Roke records the result and the chat model adds it to the transcript as a tool message.',
         'The assistant uses the tool message to reply. Both provider responses here are scripted.',
       ],
     },
     program: {
-      task: 'Imagine an LLM wrote a program to suggest a team for each ticket. This one has no team label.',
+      task: 'A ticket router needs to assign “Login fails” to a team. The ticket has no team label.',
       input: { title: 'Login fails', team: null },
       opening: 'Login fails',
       init() {
@@ -107,9 +107,9 @@
       },
       answer: 'Auth',
       captions: [
-        'An adapter makes the program the decision maker. A team label would let it finish immediately.',
+        'The program checks the ticket for a team label. With a label it could finish here.',
         'The program asks a chat agent for help. The adapter saves where to resume in the decision body.',
-        'Roke records the agent’s answer. Now the adapter has both the saved position and the team.',
+        'Roke records the suggested team alongside the earlier decision.',
         'The adapter resumes the program with the answer. It recommends the Auth team.',
       ],
     },
@@ -249,15 +249,15 @@
 
   function caption(rebuilt, finished) {
     if (replaying) {
-      return 'The new worker starts with init and applies evolve to each saved entry in order.';
+      return 'The new worker calls init, then applies evolve to each saved entry in order.';
     }
     if (state.pageUnknown) {
       return finished
         ? 'The rule asks you to verify delivery before paging again. Roke sent no second page.'
-        : unknownOutcome + ' — The page may have gone out. With no saved receipt, Roke won’t retry it.';
+        : unknownOutcome + '. The page may have gone through. Roke has no receipt and won’t retry the call.';
     }
     if (rebuilt) {
-      return 'Same state, rebuilt from ' + cursor + (cursor === 1 ? ' entry.' : ' entries.') + ' No decisions or actions ran again.';
+      return 'Roke rebuilt the state from ' + cursor + (cursor === 1 ? ' entry.' : ' entries.') + ' It didn’t repeat any decisions or actions.';
     }
     return model.captions[cursor - 1];
   }

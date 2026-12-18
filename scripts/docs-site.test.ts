@@ -14,19 +14,22 @@ test('the copyable sensor rule on Usage matches the typechecked quickstart', () 
   expect(sample?.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')).toBe(quickstart);
 });
 
-test('the quickstart finishes both at and above the paging threshold', () => {
-  const cwd = mkdtempSync(join(import.meta.dir, 'doc-consumer', '.triage-'));
+for (const runtime of ['bun', 'node']) {
+  test(`the ${runtime} quickstart streams the paging action only above the threshold`, () => {
+    const cwd = mkdtempSync(join(import.meta.dir, 'doc-consumer', '.triage-'));
 
-  try {
-    for (const [reading, answer] of [[95, 'On-call paged.'], [80, 'No page needed.']] as const) {
-      writeFileSync(join(cwd, 'triage.ts'), quickstart.replace('celsius: 95', `celsius: ${reading}`));
-      const result = Bun.spawnSync([process.execPath, 'triage.ts'], { cwd, timeout: 5_000 });
+    try {
+      writeFileSync(join(cwd, 'package.json'), JSON.stringify({ type: 'commonjs' }));
+      for (const [reading, output] of [[95, 'Running page_oncall\nOn-call paged.'], [80, 'No page needed.']] as const) {
+        writeFileSync(join(cwd, 'triage.mts'), quickstart.replace('celsius: 95', `celsius: ${reading}`));
+        const result = Bun.spawnSync([runtime, 'triage.mts'], { cwd, timeout: 5_000 });
 
-      expect({ exitCode: result.exitCode, stderr: result.stderr.toString() }).toEqual({ exitCode: 0, stderr: '' });
-      expect(result.stdout.toString().trim()).toBe(answer);
+        expect(result.exitCode, result.stderr.toString()).toBe(0);
+        expect(result.stdout.toString().trim()).toBe(output);
+      }
     }
-  }
-  finally {
-    rmSync(cwd, { recursive: true, force: true });
-  }
-}, 15_000);
+    finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
+  }, 15_000);
+}

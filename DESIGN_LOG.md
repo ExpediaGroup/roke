@@ -370,19 +370,18 @@ content block an unknown key is stripped. A model field (an answer's `output`, a
 `input`, a decision's `body`) is JSON by the serializer at write and by the parse a read starts
 from; the schema holds its place and does not walk it. A decision's `body` is taken to its record
 form where the decision is resolved, so `evolve` reads the same value live and on refold. A slot
-file at another schema version is refused with an error that says to delete it. Both versions stay at 1 while nothing is released: shapes change in
-place and local databases are deleted.
+file at another schema version is refused. There is no automatic migration across incompatible
+versions. See [deployment](docs/deployment.md#shutdown-and-rolling-deployment) before upgrading.
 
 **Why.** Shape rules are properties of the bytes a conforming writer produces once; a second full
 traversal per row was the largest cost of a cold hydrate. The schema stays because a stale database
-can be told from a current one only by its shape. Migration steps read only by tests that fabricate
-old files are weight a kernel with no consumers should not carry.
+can be told from a current one only by its shape. A migration needs a defined source format and a
+way to verify that the same history survives.
 
 **Rejected.** A trust flag skipping validation for rows this kernel wrote: a modal flag in a
 primitive, and the file is hand-editable. Keeping unknown message keys: they reach providers past
-any redactor. A version bump per change: churn that protects no one until the first consumer, when a
-migration path is added as an operation on the log. The per-node JSON schema on a model field: a
-second traversal of what the serializer proved, on every write and every cold read.
+any redactor. A version bump per change: compatible changes can still read the same records. The per-node
+JSON schema on a model field: a second traversal of what the serializer proved, on every write and every cold read.
 
 ## The loop and the model
 

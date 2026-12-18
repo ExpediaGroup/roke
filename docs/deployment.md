@@ -343,11 +343,12 @@ close, and the store's close (another `closeTimeoutMs`). A close whose turns end
 takes far less. Over a shared store a rolling restart is the same, and the new worker's
 `recover()` picks up what the old one left pending.
 
-There is no rolling upgrade across schema versions and no rollback. A kernel whose slot schema
-(`SLOT_SCHEMA_VERSION`) or record shape (`SESSION_RECORD_VERSION`) differs from the one that
-wrote a slot file refuses the file (`SLOT_SCHEMA_MISMATCH`, `RECORD_VERSION_UNSUPPORTED`): delete
-the file and any image of it, and let the slot be rebuilt. Roke has no consumers yet, so nothing
-is migrated; this is revisited at the first one.
+Before upgrading, test recovery against an isolated copy of your sessions with external
+actions disabled or simulated. Keep the original files and images. Roke has no migration,
+rolling upgrade or rollback across schema versions. A kernel that encounters an incompatible
+slot schema (`SLOT_SCHEMA_VERSION`) or record version (`SESSION_RECORD_VERSION`) refuses it
+with `SLOT_SCHEMA_MISMATCH` or `RECORD_VERSION_UNSUPPORTED`. Use a compatible version to read
+the original data. Deleting a slot and its images discards the sessions in it.
 
 ## Operational boundaries
 

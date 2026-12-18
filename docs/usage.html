@@ -31,8 +31,8 @@
   <div class="hero">
     <div>
       <h1>Usage</h1>
-      <p class="deck">Connect a model, its actions and a store with <code>openHarness</code>.</p>
-      <p class="lede">Start a turn with <code>harness.turn({ input })</code>. Consume <code>turn.events</code> to drive execution, then await <code>turn.result</code>.</p>
+      <p class="deck">Use <code>openHarness</code> to connect a decision maker (<code>Model</code>) to actions and a store.</p>
+      <p class="lede">Start a turn with <code>harness.turn({ input })</code>. Reading <code>turn.events</code> drives the loop. Once the stream ends, await <code>turn.result</code>.</p>
     </div>
     <canvas class="px hero-art" data-sprite="isle" width="48" height="48" role="img" aria-label="One-bit pixel island with a grove and a small boat offshore"></canvas>
   </div>
@@ -42,16 +42,27 @@
       <span class="sec-num">01</span>
       <canvas class="px sec-art" data-sprite="tape" width="16" height="16" aria-hidden="true"></canvas>
     </div>
-    <h2>Choose a model</h2>
-    <p>For a chat agent, set <code>model: chatModel({ provider, system })</code> in <code>openHarness</code>. An <a href="concept.html#program">LLM-written program</a> can also drive the loop through a model adapter.</p>
+    <h2>Choose the decision maker</h2>
+    <p>Pass a <code>Model</code> to <code>openHarness</code>. Use <code>chatModel({ provider, system })</code> for a chat agent or <code>asModel</code> to define the state and decision logic yourself.</p>
     <h3>Build a sensor rule</h3>
-    <p>Use <code>asModel</code> to decide in code. This Bun example uses SQLite and a simulated pager. <a href="index.html?model=rule#evolve">Step through the rule</a>.</p>
-    <div class="code-wrap">
-      <button type="button" class="copy-btn" data-copy="install">Copy</button>
-      <pre id="install">bun add @expediagroup/roke zod</pre>
+    <p>The rule reads a temperature, requests a page above 80 °C and checks the result. The example uses SQLite and a simulated pager. <a href="index.html?model=rule#evolve">Step through the rule</a>.</p>
+    <p>Save the example as <code>triage.mts</code>. Choose the commands for your runtime.</p>
+    <div class="two">
+      <div class="install">
+        <strong>Bun 1.2+</strong>
+        <button type="button" class="copy-btn" data-copy="install" aria-label="Copy Bun 1.2+ commands">Copy</button>
+        <pre id="install">bun add @expediagroup/roke zod
+bun triage.mts</pre>
+      </div>
+      <div class="install">
+        <strong>Node 24+</strong>
+        <button type="button" class="copy-btn" data-copy="install-node" aria-label="Copy Node 24+ commands">Copy</button>
+        <pre id="install-node">npm install @expediagroup/roke zod
+node triage.mts</pre>
+      </div>
     </div>
     <details class="sample">
-      <summary>Show the complete <code>triage.ts</code> example</summary>
+      <summary>Show the complete <code>triage.mts</code> example</summary>
       <div class="code-wrap">
         <button type="button" class="copy-btn" data-copy="rule-code">Copy</button>
         <pre id="rule-code">import { asModel, createExecutable, openHarness, sqliteStore } from '@expediagroup/roke';
@@ -99,13 +110,16 @@ await using harness = await openHarness({
   executables: [page],
 });
 const turn = harness.turn({ input: { sensor: 'boiler', celsius: 95 } });
+// Reading the stream drives the turn.
 for await (const event of turn.events) {
-  void event;
+  if (event.type === 'execution.started' &amp;&amp; event.producer.kind === 'action') {
+    console.log('Running', event.producer.name);
+  }
 }
 const result = await turn.result;
 console.log(result.text); // On-call paged.</pre>
       </div>
-      <p>Save the code as <code>triage.ts</code> and run <code>bun triage.ts</code>. At 95 °C it prints <code>On-call paged.</code> Change the input to 80 °C and it prints <code>No page needed.</code></p>
+      <p>At 95 °C you’ll see <code>Running page_oncall</code> as the action starts, followed by <code>On-call paged.</code> Change the input to 80 °C and it prints <code>No page needed.</code></p>
     </details>
   </section>
 
@@ -114,12 +128,12 @@ console.log(result.text); // On-call paged.</pre>
       <span class="sec-num">02</span>
       <canvas class="px sec-art" data-sprite="scroll" width="16" height="16" aria-hidden="true"></canvas>
     </div>
-    <h2>Working with a coding agent</h2>
+    <h2>Instructions for a coding agent</h2>
     <div class="code-wrap">
       <button type="button" class="copy-btn" data-copy="agent-prompt">Copy</button>
       <pre id="agent-prompt">Read node_modules/@expediagroup/roke/AGENTS.md and the sections it names in the adjacent README.md.
 
-Choose the simplest decision maker for the task. Define what its state contains, how evolve updates it and what decide can request. Set execution bounds and choose a store that survives the failures we need to handle.
+Define the state the model needs, how evolve updates it and which actions decide can request. Set execution limits and choose a store based on the failures the application needs to recover from.
 
 Import only from `@expediagroup/roke` or a public entry point such as `@expediagroup/roke/host`.
 
@@ -146,12 +160,12 @@ Verify custom models with `modelConformance`, record stores with `recordStoreCon
       <span class="sec-num">04</span>
       <canvas class="px sec-art" data-sprite="tape" width="16" height="16" aria-hidden="true"></canvas>
     </div>
-    <h2>Loop and crash recovery</h2>
-    <p>With a persistent store, a replacement worker claims the session, fences the old writer and reads the log.</p>
+    <h2>Crash recovery</h2>
+    <p>When the process running your loop (the worker) crashes, a new worker can claim the session in a persistent store. Roke blocks writes from the old worker and rebuilds state from the log.</p>
     <div class="def-list">
       <div class="def-row">
         <div class="def-term">Recorded answer</div>
-        <p class="def-desc">Reuse the result. The pager stays silent.</p>
+        <p class="def-desc">Roke reads the receipt without paging the engineer again.</p>
       </div>
       <div class="def-row">
         <div class="def-term">Intent only</div>
@@ -162,8 +176,9 @@ Verify custom models with `modelConformance`, record stores with `recordStoreCon
         <p class="def-desc">Roke can retry a pending call from a committed decision with the same session and action IDs. Only opt in if repeating it is safe.</p>
       </div>
     </div>
-    <p>By default, <code>commit.at</code> is <code>'step'</code>. With <code>'turn'</code>, a crash can lose a staged decision and its action ID. Roke still commits intent before a non-idempotent action. Use a stable business key across requests.</p>
+    <p>By default, <code>commit.at</code> is <code>'step'</code>. With <code>'turn'</code>, a crash can discard a staged decision and its action ID. Roke still commits intent before a non-idempotent action. If the application retries across requests, identify the payment by a stable key such as an order ID.</p>
     <p><code>bun run example tool-reconciliation</code> interrupts a simulated payment at different points and checks the ledger on recovery.</p>
+    <p>Before upgrading, test with a copy of your sessions. Roke rejects incompatible slot and record versions. See <a href="https://github.com/ExpediaGroup/roke/blob/main/docs/deployment.md#shutdown-and-rolling-deployment">deployment and upgrade limits</a>.</p>
   </section>
 
   <section id="hooks">
@@ -179,9 +194,9 @@ Verify custom models with `modelConformance`, record stores with `recordStoreCon
       <table>
         <thead>
           <tr>
-            <th>Boundary</th>
-            <th>Can change</th>
-            <th>Combines</th>
+            <th>Hook or guard</th>
+            <th>Effect</th>
+            <th>Order</th>
             <th>On failure</th>
           </tr>
         </thead>
@@ -190,47 +205,47 @@ Verify custom models with `modelConformance`, record stores with `recordStoreCon
             <td><code>beforeExecutableSelection</code></td>
             <td>Narrows <code>ask.executables</code> for this call. <code>ask.listedExecutables</code> retains the catalog.</td>
             <td>Intersects across harness, extensions, and request</td>
-            <td>Emits hook error and is skipped</td>
+            <td>Reports the error and skips that registration</td>
           </tr>
           <tr>
             <td><code>beforeModelCall</code></td>
-            <td>Adds transient <code>{ data }</code> to this call's <code>ModelAsk</code> (such as <code>chatContext([msg])</code>); never logged</td>
+            <td>Adds <code>{ data }</code> such as <code>chatContext([msg])</code> to this call’s <code>ModelAsk</code>. Roke doesn’t persist it.</td>
             <td>Concatenates in registration order</td>
             <td>Emits hook error and skips that registration</td>
           </tr>
           <tr>
             <td><code>aroundModelCall</code></td>
-            <td>Wraps the model stream; inspects <code>ask</code> or rewrites streamed text with <code>mapModelText</code></td>
+            <td>Inspects <code>ask</code> or rewrites streamed text with <code>mapModelText</code></td>
             <td>Nests, first registered outermost</td>
             <td>Fails the model call</td>
           </tr>
           <tr>
             <td><code>beforeActionExecution</code></td>
-            <td>Rules on every call in a batch before any body runs: <code>allow</code>, <code>approve</code> (pauses turn), or <code>deny</code>, plus optional <code>audit</code></td>
-            <td>All run; <code>deny &gt; approve &gt; allow</code>; audits accumulate</td>
+            <td>Checks every call before the batch starts. Returns <code>allow</code>, <code>approve</code> (pause) or <code>deny</code> and an optional <code>audit</code>.</td>
+            <td>All run. Denial takes precedence over approval, then allowance. Roke collects all audits.</td>
             <td>Fails closed and denies the call</td>
           </tr>
           <tr>
             <td><code>aroundActionCall</code></td>
-            <td>Wraps execution; a changed input re-parses against the schema and a changed result is what the log records</td>
+            <td>Can change the input or result. Roke validates the new input and records the returned result.</td>
             <td>Nests, first registered outermost</td>
-            <td>Fails the action (<code>VALIDATION_FAILED</code> on schema reject)</td>
+            <td>Fails the action (<code>VALIDATION_FAILED</code> for invalid input)</td>
           </tr>
           <tr>
             <td><code>afterActionExecution</code></td>
-            <td>Nothing in the log; reads <code>ctx.sessionState</code> and <code>ctx.actionLog</code> with the result folded in</td>
+            <td>Reads <code>ctx.sessionState</code> and <code>ctx.actionLog</code> after Roke applies the result.</td>
             <td>All run</td>
-            <td>Emits hook error and is ignored</td>
+            <td>Reports the error and continues</td>
           </tr>
           <tr>
             <td><code>guards</code></td>
             <td>Ends the turn when a <code>GuardPolicy</code> (<code>scope: 'local' | 'all'</code>, optional <code>observes</code>) trips on tokens, iterations, or audits</td>
-            <td>First termination wins; inherited by <code>asExecutable</code> delegates</td>
+            <td>Delegates inherit guards. The first termination wins.</td>
             <td>Pure stream policy</td>
           </tr>
           <tr>
             <td><code>afterTurn</code> / <code>eachEvent</code></td>
-            <td>Nothing in the log; <code>afterTurn</code> runs once after commit, <code>eachEvent</code> sees every live event</td>
+            <td><code>afterTurn</code> runs once after commit. <code>eachEvent</code> observes events once the loop starts.</td>
             <td>All run independently</td>
             <td>Own failed execution (<code>afterTurn</code>) or ignored (<code>eachEvent</code>)</td>
           </tr>
@@ -248,22 +263,22 @@ Verify custom models with `modelConformance`, record stores with `recordStoreCon
     <div class="def-list">
       <div class="def-row">
         <div class="def-term">Fork a session</div>
-        <p class="def-desc">Call <code>host.fork(sessionId, { throughSeq })</code> with a retained log position. Choose <code>retention: 'all'</code> to keep earlier records after compaction. External systems stay unchanged.</p>
+        <p class="def-desc">Call <code>host.fork(sessionId, { throughSeq })</code> with a retained log position. Choose <code>retention: 'all'</code> to keep earlier records after compaction. Forking the log doesn’t undo external actions.</p>
       </div>
       <div class="def-row">
-        <div class="def-term">Resume a pause</div>
-        <p class="def-desc">Authorize the caller, then use <code>harness.resume(sessionId, payload)</code>. Your app handles <a href="concept.html#pause">the wake-up</a>. A resume can approve a pending action.</p>
+        <div class="def-term">Resume a session</div>
+        <p class="def-desc">A resume can approve a pending action. Verify that the caller can approve it before calling <a href="concept.html#pause"><code>harness.resume(sessionId, payload)</code></a>.</p>
       </div>
       <div class="def-row">
-        <div class="def-term">Delegate</div>
-        <p class="def-desc">Register <code>child.asExecutable()</code> as an action. The child runs in its own branch under the parent’s limits.</p>
+        <div class="def-term" id="delegate">Delegate to a harness</div>
+        <p class="def-desc">Register <code>reviewer.asExecutable({ name, description, schema })</code> in the controller’s <code>executables</code>. The reviewer keeps its own tools and state. Its actions run under the controller’s limits and gates. <a href="https://github.com/ExpediaGroup/roke/blob/main/packages/roke/README.md#delegation">See the controller example</a>.</p>
       </div>
       <div class="def-row">
         <div class="def-term">Serve a session</div>
-        <p class="def-desc">Check <code>harness.log.ownerOf(sessionId)</code> against the authenticated caller before granting access. A session ID alone grants no authority.</p>
+        <p class="def-desc">Check <code>harness.log.ownerOf(sessionId)</code> against the authenticated caller before granting access. Roke doesn’t authenticate the caller.</p>
       </div>
     </div>
-    <p class="note"><a href="https://github.com/ExpediaGroup/roke/blob/main/packages/roke/README.md#i-want-to">Full task index and API reference</a></p>
+    <p class="note"><a href="https://github.com/ExpediaGroup/roke/blob/main/packages/roke/README.md#task-index">Full task index and API reference</a></p>
   </section>
 
   <section id="conformance">
@@ -286,11 +301,11 @@ Verify custom models with `modelConformance`, record stores with `recordStoreCon
           <tbody>
             <tr>
               <td><code>Model</code></td>
-              <td><code>modelConformance</code><br><span class="note"><code>loop/conformance</code>: live fold equals a spine rebuild</span></td>
+              <td><code>modelConformance</code><br><span class="note"><code>loop/conformance</code>: live and rebuilt state agree</span></td>
             </tr>
             <tr>
               <td><code>RecordStore</code></td>
-              <td><code>recordStoreConformance</code><br><span class="note"><code>session/conformance</code>: epochs, write conflicts, crash intents</span></td>
+              <td><code>recordStoreConformance</code><br><span class="note"><code>session/conformance</code>: epochs, write conflicts and recovery after recording intent</span></td>
             </tr>
             <tr>
               <td><code>HostStore</code></td>
@@ -310,7 +325,7 @@ declare function myStore(): RecordStore;
 
 recordStoreConformance(
   { describe, it },
-  'my store',
+  'custom store',
   () =&gt; myStore(),
   { search: false },
 );</pre>

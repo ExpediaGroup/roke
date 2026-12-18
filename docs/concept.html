@@ -19,9 +19,9 @@
   </header>
 
   <div class="hero-plain">
-    <h1>How a decision loop works</h1>
-    <p class="deck">A boiler reaches 95 °C. Did anyone page the engineer?</p>
-    <p class="lede">Above 80 °C, the rule requests a page. Only a receipt confirms delivery.</p>
+    <h1>The decision loop</h1>
+    <p class="deck">A controller gets a reading of 95 °C from a boiler.</p>
+    <p class="lede">Above 80 °C, the rule requests a page. The controller needs a receipt before it can report that the page went through.</p>
     <p><a href="index.html?model=rule#evolve">Step through the rule and replace the worker</a></p>
   </div>
 
@@ -30,8 +30,8 @@
       <span class="sec-num">01</span>
       <canvas class="px sec-art" data-sprite="tape" width="16" height="16" aria-hidden="true"></canvas>
     </div>
-    <h2>One turn, two decisions</h2>
-    <p>A harness connects a model, actions and a store. This rule makes both decisions without an LLM.</p>
+    <h2>The controller requests a page and checks the result</h2>
+    <p>The controller is a <code>Model</code> implemented in code. A harness connects it to the pager and a store. The application starts a turn by passing in the reading.</p>
 
     <div class="flow" aria-label="How the sensor rule processes a turn">
       <div class="flow-step">
@@ -42,7 +42,7 @@
       <div class="flow-step emphasis">
         <div class="flow-label">2. Decision</div>
         <div class="flow-title">Request a page</div>
-        <p><code>decide</code> requests <code>page_oncall</code>. Roke runs the action. The flag stays <code>false</code>.</p>
+        <p><code>decide</code> requests <code>page_oncall</code>. The flag stays <code>false</code> while the action runs.</p>
       </div>
       <div class="flow-step">
         <div class="flow-label">3. Answer</div>
@@ -51,25 +51,25 @@
       </div>
     </div>
 
-    <h3>What a new worker needs</h3>
-    <p>If the worker stops after saving the receipt, its replacement rebuilds <code>paged: true</code> from the active history (the <strong>spine</strong>).</p>
+    <h3>Rebuilding state after a restart</h3>
+    <p>If the process running the loop stops after saving the receipt, another process can recover <code>paged: true</code> from the session’s active history, called the <em>spine</em>.</p>
     <pre>state = model.init(request)
 for (const entry of spine) {
   state = model.evolve(state, entry)
 }</pre>
-    <p>This <strong>fold</strong> runs at turn start and after compaction. In between, Roke applies <code>evolve</code> only to new entries. Rebuilding alone never calls <code>decide</code> or runs actions.</p>
+    <p>Roke applies this fold at the start of a turn and after compaction. Between rebuilds, <code>evolve</code> processes only new entries. Rebuilding state never calls <code>decide</code> or sends another page.</p>
 
-    <h3 id="pause">A session can go quiet</h3>
-    <p>Suppose a repair takes a month. An action can suspend while it waits for the technician. No worker needs to stay alive.</p>
+    <h3 id="pause">Waiting for a repair</h3>
+    <p>A repair might take a month. The controller can suspend an action until a technician reports the repair, so the process can exit while it waits.</p>
     <div class="flow">
-      <div class="flow-step"><div class="flow-label">Day 1 · Roke</div><div class="flow-title">Save the pause</div><p>Record the pending action in a persistent store.</p></div>
+      <div class="flow-step"><div class="flow-label">Day 1 · Roke</div><div class="flow-title">Save the pending action</div><p>Write the suspension state to the session log.</p></div>
       <div class="flow-step emphasis"><div class="flow-label">Day 30 · Your app</div><div class="flow-title">Receive a webhook</div><p>Verify the callback and resume the session.</p></div>
       <div class="flow-step"><div class="flow-label">Day 30 · Roke</div><div class="flow-title">Continue the loop</div><p>The rule can now request a fresh reading.</p></div>
     </div>
-    <h3 id="program">Resuming an LLM-written program</h3>
-    <p>An LLM can write a ticket router that becomes the decision maker. If a ticket has no team label, the program asks a chat agent for help.</p>
-    <p>The adapter’s <code>decide</code> runs the program. When the program calls <code>await tools.suggestTeam(...)</code>, the adapter requests <code>suggestTeam</code>, a chat harness registered with <code>asExecutable()</code>.</p>
-    <p>The adapter can save a continuation in <code>Decision.body</code>. Roke records it and the action’s answer. The adapter restores the program from those entries on the next call.</p>
+    <h3 id="program">A program can call a chat agent</h3>
+    <p>An LLM could write a ticket router that checks the team label before calling a chat agent. Most of the logic can run as ordinary code.</p>
+    <p>In this design, the router runs inside <code>decide</code>. For a ticket without a label, it calls <code>await tools.suggestTeam(...)</code>. The adapter turns that call into a request to run a chat harness registered with <code>asExecutable</code>.</p>
+    <p>The adapter saves a continuation in <code>Decision.body</code>. Roke records the decision and the answer, so on the next call the adapter can resume the program with the suggested team.</p>
     <p><a href="index.html?model=program#evolve">Try Program in the interactive diagram</a> or <a href="usage.html#models">build a sensor rule</a>.</p>
   </section>
 
@@ -78,11 +78,11 @@ for (const entry of spine) {
       <span class="sec-num">02</span>
       <canvas class="px sec-art" data-sprite="gate" width="16" height="16" aria-hidden="true"></canvas>
     </div>
-    <h2>What the kernel enforces</h2>
+    <h2>Execution guarantees</h2>
     <div class="layers">
       <div class="layer-row"><div class="layer-name">Actions</div><div class="layer-desc">Roke commits intent before a non-idempotent action. A missing answer leaves the <a href="usage.html#recovery">outcome unknown</a>.</div></div>
-      <div class="layer-row"><div class="layer-name">Writers</div><div class="layer-desc">A new session claim fences the old writer. Its next append fails with <code>SESSION_FENCED</code>.</div></div>
-      <div class="layer-row"><div class="layer-name">Limits</div><div class="layer-desc">Time, iterations, tokens and buffers are bounded. Delegates inherit their parent’s limits or tighter ones.</div></div>
+      <div class="layer-row"><div class="layer-name">Writers</div><div class="layer-desc">When another worker claims the session, Roke fences the previous writer. Its next append fails with <code>SESSION_FENCED</code>.</div></div>
+      <div class="layer-row"><div class="layer-name">Limits</div><div class="layer-desc">Roke bounds time, iterations, tokens and buffers. For each limit the delegate gets the stricter of its own setting and its parent’s.</div></div>
     </div>
     <p><a href="usage.html#conformance">Test a custom model or store</a> · <a href="https://github.com/ExpediaGroup/roke/tree/main/examples">Browse examples</a></p>
   </section>
