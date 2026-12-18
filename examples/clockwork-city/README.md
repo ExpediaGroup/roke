@@ -4,7 +4,7 @@ Run `bun run example clockwork-city` from the repository root and open
 [the city](http://127.0.0.1:4321/). No credentials or external services are needed.
 
 Scrub to **1s** and choose **Raise bridge**. By **6s** the fork's fuel train is waiting at
-the signal. By **20s** the east bank has gone dark. Try again at **6s** and the train
+the signal. At **19s** the east bank goes dark. Try again at **6s** and the train
 already on the bridge gets through, buying the district another delivery. Both views
 share the scrubber and playback speed. Each experiment forks the original.
 

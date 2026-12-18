@@ -1,7 +1,7 @@
 import { duration, openCity } from './city.js';
 
 const city = await openCity();
-const files = new Map(['index.html', 'scene.js', 'player.js', 'style.css'].map(name => ['/' + name, Bun.file(import.meta.dir + '/../web/' + name)]));
+const files = new Map(['index.html', 'scene.js', 'player.js', 'caption.js', 'style.css'].map(name => ['/' + name, Bun.file(import.meta.dir + '/../web/' + name)]));
 const server = Bun.serve({
   hostname: '127.0.0.1',
   port: Number(process.env.PORT ?? 4321),

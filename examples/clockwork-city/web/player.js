@@ -1,4 +1,5 @@
 import { paint } from './scene.js';
+import { forkCaption } from './caption.js';
 const find = (selector) => document.querySelector(selector);
 const [left, right] = document.querySelectorAll('section');
 const slider = find('input'),
@@ -66,7 +67,7 @@ function layout() {
   find('main').classList.toggle('split', !!fork);
   find('i').style.left = (at / end) * 100 + '%';
   find('p').textContent = fork
-    ? 'Forked at ' + at + 's. Without fuel deliveries, the east bank loses power.'
+    ? forkCaption(at, fork)
     : 'Scrub into the past and raise the bridge to fork the railway’s history.';
   draw();
 }
