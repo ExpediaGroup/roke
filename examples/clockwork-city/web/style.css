@@ -1,0 +1,242 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #091927;
+  color: #ffedd0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  font:
+    16px 'Trebuchet MS',
+    sans-serif;
+  --gold: #ffcb80;
+}
+header,
+footer {
+  padding: 0 4vw;
+}
+header,
+.transport,
+.actions,
+button,
+aside {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+header {
+  font: clamp(24px, 2.5vw, 40px) Georgia;
+  height: 9vh;
+  min-height: 62px;
+  letter-spacing: -0.04em;
+}
+svg {
+  width: 1.2em;
+  color: var(--gold);
+}
+small,
+b {
+  font:
+    bold 11px 'Trebuchet MS',
+    sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+small {
+  margin-left: auto;
+}
+main {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  background: #815e44;
+}
+section {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: linear-gradient(#091927, #173656 33%, #091b34 66%, #091927);
+  min-height: 300px;
+}
+canvas {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  max-height: 68vw;
+  top: 50%;
+  transform: translateY(-50%);
+  object-fit: cover;
+  object-position: center 34%;
+}
+main.split canvas {
+  max-height: 34vw;
+}
+aside {
+  position: absolute;
+  bottom: 0;
+  padding: 44px 4vw 20px;
+  width: 100%;
+  background: linear-gradient(transparent, #061523ef);
+  font-size: 14px;
+}
+b:before {
+  content: '◆';
+  margin-right: 10px;
+}
+section + section b {
+  color: #75e1d7;
+}
+footer {
+  padding-block: 20px;
+}
+button {
+  cursor: pointer;
+  border: 1px solid #ffffff35;
+  background: transparent;
+  color: inherit;
+  border-radius: 7px;
+  justify-content: center;
+  font: bold 15px inherit;
+  font-family: inherit;
+  font-size: 15px;
+  height: 42px;
+  padding: 0 16px;
+}
+button:hover {
+  background: #ffffff18;
+}
+button:disabled {
+  opacity: 0.55;
+}
+#play {
+  border-radius: 50%;
+  height: 46px;
+  width: 46px;
+  color: var(--gold);
+  border-color: var(--gold);
+  padding: 0;
+}
+#play svg {
+  width: 24px;
+}
+output {
+  font:
+    22px ui-monospace,
+    monospace;
+}
+.track {
+  flex: 1;
+  position: relative;
+  margin: 0 12px;
+  height: 44px;
+}
+input {
+  appearance: none;
+  margin: 0;
+  width: 100%;
+  height: 24px;
+  background: linear-gradient(to right, var(--gold) var(--at), #536372 var(--at)) center/100% 4px no-repeat;
+  cursor: ew-resize;
+}
+input::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--gold);
+  width: 15px;
+  height: 15px;
+  border-radius: 100%;
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  font:
+    12px ui-monospace,
+    monospace;
+  color: #b5bfc4;
+}
+i {
+  position: absolute;
+  top: 0;
+  height: 24px;
+  border: 1px solid turquoise;
+  pointer-events: none;
+}
+.actions {
+  border-top: 1px solid #ffffff22;
+  margin-top: 16px;
+  padding-top: 16px;
+}
+p {
+  margin: 0 auto 0 0;
+  color: #cad2d5;
+  font-size: 15px;
+}
+#branch {
+  background: var(--gold);
+  color: #132437;
+  font-weight: bold;
+  gap: 9px;
+}
+#branch:hover {
+  background: #ffe1a8;
+}
+#branch svg {
+  color: inherit;
+  width: 22px;
+}
+[hidden] {
+  display: none;
+}
+@media (min-aspect-ratio: 2/1) {
+  section {
+    min-height: 37vw;
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  main.split {
+    flex-direction: column;
+  }
+  main.split canvas {
+    max-height: 68vw;
+  }
+  section {
+    min-height: 30vh;
+  }
+}
+@media (max-width: 700px) {
+  small {
+    font-size: 9px;
+    max-width: 105px;
+    text-align: right;
+  }
+  header,
+  .transport,
+  .actions {
+    gap: 9px;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+  p {
+    width: 100%;
+    font-size: 14px;
+  }
+  output {
+    font-size: 16px;
+  }
+  .track {
+    margin: 0;
+  }
+  button {
+    padding: 0 10px;
+  }
+  aside {
+    padding-bottom: 10px;
+    font-size: 12px;
+  }
+  footer {
+    padding-block: 12px;
+  }
+}

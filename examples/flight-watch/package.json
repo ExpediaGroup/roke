@@ -1,0 +1,23 @@
+{
+  "name": "flight-watch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun --conditions=localdev run src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@expediagroup/roke": "workspace:*",
+    "models": "workspace:*",
+    "psychoscript": "0.18.0",
+    "shared": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.2.0",
+    "typescript": "^5.7.0"
+  },
+  "description": "A resumable Psychoscript fare watcher with LLM fallback and booking approval",
+  "needsCreds": false
+}

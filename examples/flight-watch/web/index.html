@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Flight Watch · Roke</title>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module">
+    import('/app.js').catch(() => {
+      document.getElementById('status').textContent = 'Could not load Flight Watch. Restart the demo server and refresh.';
+      const retry = document.getElementById('primary');
+      retry.disabled = false;
+      retry.textContent = 'Reload';
+      retry.onclick = () => location.reload();
+    });
+  </script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><b>roke</b> <span>/</span> Flight Watch</div>
+    <div class="modes">
+      <div class="switch" role="group" aria-label="Watch mode">
+        <button id="offline" aria-pressed="true" disabled>Offline</button>
+        <button id="live" aria-pressed="false" disabled>Online</button>
+      </div>
+      <button id="restart" title="Restart watch" disabled>↻ Reset</button>
+    </div>
+  </header>
+  <p id="config" hidden></p>
+  <div class="banner">
+    <div><h1>Compile once.<br>Run forever.</h1></div>
+    <svg aria-hidden="true" viewBox="0 0 390 150">
+      <defs>
+        <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.36" fill="var(--accent)"/></pattern>
+      </defs>
+      <circle cx="243" cy="74" r="71" fill="url(#dots)"/>
+      <g transform="rotate(-13 207 78)">
+        <path stroke="currentColor" stroke-width="2" d="M0 84H133M38 77H113M65 91H150M105 98H172"/>
+        <path fill="currentColor" d="M92 66h18l32 10 59-5-53-58h21l92 55 65-2q16 0 30 11 8 7-1 10-8 4-30 4l-65 2-91 51h-22l56-53-65-4-30 11H90l25-17z"/>
+        <path fill="currentColor" d="M187 32h29v9h-29zM211 50h32v9h-32zM188 115h28v9h-28zM211 99h32v9h-32z"/>
+        <path stroke="var(--paper)" stroke-width="3" stroke-dasharray="3 5" d="M159 80H327"/>
+        <path fill="var(--paper)" d="M332 73l10 1 7 5h-16z"/>
+      </g>
+    </svg>
+  </div>
+  <nav aria-label="Walkthrough"><span>01 Describe</span><span>02 Compile</span><span>03 Execute</span><span>04 Review</span><span>05 Finish</span></nav>
+  <div class="bar">
+    <div class="indicator"><i></i><b id="status" role="status">Opening watch</b></div>
+    <button id="primary" disabled>Load example</button>
+  </div>
+  <p id="error" role="alert" hidden></p>
+  <div class="handoff" aria-label="Model calls">
+    <div class="total"><b id="llm">0</b><span>LLM calls<small id="breakdown">Offline</small></span></div>
+    <div class="total"><b id="deterministic">0</b><span>Deterministic calls<small>Psychoscript</small></span></div>
+    <div class="history"><div id="sequence"></div><small id="since"></small></div>
+  </div>
+  <div id="branches"></div>
+  <div class="columns">
+    <section>
+      <div class="heading"><h2>SEA → TYO</h2><span>Simulated airline</span></div>
+      <div class="prompt-heading"><label for="request" id="label">User prompt</label><span id="promptNote"></span></div>
+      <textarea id="request" maxlength="2000" rows="5" placeholder="Load the example to see the user prompt." readonly></textarea>
+      <div class="heading"><h3>Fare feed</h3><span id="checks"></span></div>
+      <svg id="chart" role="img" aria-label="Simulated fare history in US dollars"></svg>
+      <table>
+        <thead><tr><th>Flight</th><th>Fare</th><th>Stops</th><th>Execution</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table>
+      <p id="advice"></p>
+    </section>
+    <section>
+      <div class="heading"><h2>Execution</h2><span id="workerNote"></span><span id="worker"></span></div>
+      <div class="metrics"><span>VM snapshot <b id="bytes">—</b></span><span>Fare interval <b id="interval">—</b></span></div>
+      <div class="source"><div><b>watch.js</b><span id="scriptNote"></span><span id="runtime">Psychoscript</span></div><pre><code id="code"></code></pre></div>
+      <div class="heading"><h3>Run log</h3><span id="counter"></span></div>
+      <ol id="events"></ol>
+    </section>
+  </div>
+  <footer><span>Roke × Psychoscript</span><span>Simulated airline · No real purchases</span></footer>
+</main>
+<dialog id="explanation" aria-labelledby="explanationTitle" aria-describedby="explanationText">
+  <h3 id="explanationTitle"></h3>
+  <p id="explanationText"></p>
+  <form method="dialog"><button autofocus>Close</button></form>
+</dialog>
+</body>
+</html>

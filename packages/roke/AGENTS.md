@@ -5,9 +5,9 @@ This file points; `README.md` beside it holds the text.
 
 ## Read first
 
-- README.md "What it guarantees, what you choose": the guarantees that hold under any decision
-  maker, the seams you fill, five architectures on one kernel, and what stays outside it.
-- README.md "The idea": a model, the loop, a harness; the smallest model that is not a chat.
+- README.md "The idea": choose what makes decisions and the state it needs. Start with the
+  simplest fit for the task, whether a rule, a program or chat.
+- README.md "What it guarantees, what you choose": execution guarantees and five examples.
 - README.md "I want to…": one row per job, each naming the symbol and the section that shows it.
 - README.md "Gating actions": who rules on an action's input: the gate on the proposal,
   `aroundActionCall` layers may transform it, the executable's schema is the floor.

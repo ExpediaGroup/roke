@@ -2,17 +2,15 @@
 
 ## What Roke is
 
-The durable execution kernel for decision loops that outlive their workers: an LLM agent, a rule
-engine, a controller. The loop that drives a model, the stream every piece of work is, the scope
-it runs in, the bounds that keep it finite, the log its state is folded from, and the defaults it
-composes from them. One package, deliberately small.
+Roke is a durable execution kernel for decision loops. A rule, a chat agent or a
+simulation can drive the same loop. The model defines its state, how it evolves and
+how it makes decisions. Roke maintains that state, runs actions within limits and
+records what happens.
 
-## Why it exists instead of alternatives
+## Why it exists
 
-A session's continuity lives in its log, not in process memory. When a worker crashes or is
-replaced, the runtime folds the session's recorded facts, recovers the work it is owed, never
-repeats a settled effect, surfaces effects whose outcome is unknown, and continues. Roke is a deliberately narrow
-framework: the kernel that SDKs and larger frameworks are built on.
+Every execution is bounded. A session can outlive its workers. A replacement reads
+the committed log, continues unfinished work and flags uncertain outcomes.
 
 ## What Roke optimizes for
 
@@ -20,8 +18,9 @@ framework: the kernel that SDKs and larger frameworks are built on.
   kernel.
 - **Durability by fold.** All state is a projection of recorded facts; recovery reads what was
   recorded instead of re-running it.
-- **Cheap turns.** The shipped log keeps a turn's state local, so a turn costs microseconds before
-  the model is called.
+- **Incremental updates.** Roke rebuilds model state at turn start and after compaction.
+  Between rebuilds, the loop applies `evolve` only to new entries. The SQLite store keeps
+  session reads and writes local to the worker.
 
 ## Non-goals
 

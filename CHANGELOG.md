@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- [Clockwork City](examples/clockwork-city/) lets you rewind a railway simulation, raise the bridge
+  and compare the original session with a fork side by side in the browser. The caption shows
+  when the east bank loses power or how long it stays lit.
+
 ### Fixed
 
 - If a reducer returns state that cannot be recorded, the turn fails with the known action
