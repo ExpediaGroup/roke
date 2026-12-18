@@ -2,6 +2,7 @@
 
 ```sh
 bun run example                      # list the runnable examples
+bun run example clockwork-city       # scrub and fork a mechanical railway offline
 bun run example one-log-host         # the thesis walkthrough
 bun run example simple-server        # chat with the kernel in a browser (scripted by default, or OPENAI_API_KEY)
 bun run example cli                  # a terminal REPL over a harness; --model local:<id>, --resume <id>, --events

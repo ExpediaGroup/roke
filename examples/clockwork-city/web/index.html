@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Clockwork City · Roke</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/style.css" />
+  <header>
+    <svg viewBox="0 0 44 44" fill="none" stroke="currentColor">
+      <circle cx="22" cy="22" r="18" stroke-width="5" stroke-dasharray="4.71 4.71" />
+      <circle cx="22" cy="22" r="15" />
+      <path d="M22 10v12l8 5" stroke-width="2" /></svg
+    >Clockwork City <small>Roke &nbsp; / &nbsp; Session replay</small>
+  </header>
+  <main>
+    <section>
+      <canvas width="2100" height="1140"></canvas>
+      <aside><b>Original</b><span></span></aside>
+    </section>
+    <section hidden>
+      <canvas width="2100" height="1140"></canvas>
+      <aside><b>Fork</b><span></span></aside>
+    </section>
+  </main>
+  <footer>
+    <div class="transport">
+      <button id="play" aria-label="Pause"></button><output></output>
+      <div class="track">
+        <input aria-label="Simulation time" type="range" min="0" step="0.01" />
+        <div class="ticks"></div>
+        <i hidden></i>
+      </div>
+      <button id="speed">1×</button>
+    </div>
+    <div class="actions">
+      <p></p>
+      <button id="reset" hidden>Close fork</button
+      ><button id="branch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M6 20V5m0 12c0-7 12-3 12-11m-4 3 4-4 4 4M2 8l4-4 4 4" /></svg
+        >Raise bridge
+      </button>
+    </div>
+  </footer>
+  <script type="module" src="/player.js"></script>
+</html>

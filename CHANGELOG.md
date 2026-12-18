@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- [Clockwork City](examples/clockwork-city/) lets you rewind a railway simulation, raise the bridge
+  and compare the original session with a fork side by side in the browser.
 - The [flight-watch example](examples/flight-watch/README.md) validates a Psychoscript watcher
   generated from the user request and tool descriptions. The writer defaults to GPT-6.3 Astra
   and requires a single strict tool call per attempt. The UI reveals the script after
