@@ -1,55 +1,93 @@
 # Roke
 
-**Roke is a TypeScript kernel for building agents and autonomous systems that outlive their workers.**
+**A durable execution kernel for building the next generation of agentic and autonomous systems in TypeScript.**
 
-A `Model` defines its state, how that state evolves, and how it makes decisions. Roke
-maintains that state, executes the requested actions within limits, and records what
-happens. With a persistent store, another worker can pick up the work.
+You define how your system makes decisions and what it needs to remember.
+Roke runs the decision loop, executes actions within limits and records the
+results so the system can recover after a crash.
 
-Use the harness directly or build an SDK on top. Roke runs on Bun 1.2+ and Node 24+ with `zod`
-as its only runtime dependency.
+You can build an agent or an entire agent framework from the same primitives.
 
-[Interactive overview](docs/index.html) · [Concept](docs/concept.html) · [Usage](docs/usage.html)
+[Try the interactive overview](https://opensource.expediagroup.com/roke/) · [Quickstart](#quickstart) · [API guide](packages/roke/README.md#task-index) · [Architecture](ARCHITECTURE.md)
 
-## Who makes the decisions?
+## A rule can drive the entire loop
 
-In a [chat agent](examples/recipes/src/01-chat-tool/agent.ts), an LLM chooses when to call a tool.
-The LLM can also **write a program that becomes the decision maker**.
+In a chat agent, an LLM reads a transcript and decides whether to call a tool.
+In a [boiler controller](#quickstart), a rule reads a temperature and decides
+whether to page an engineer. Both are implementations of Roke's `Model`.
 
-Imagine a program that routes support tickets. If a ticket has a team label, it returns
-that team immediately. Otherwise it calls a chat agent registered with `harness.asExecutable()`.
-A [model adapter](docs/concept.html#program) runs the program and saves where to resume.
+When your application sends a reading above 80 °C, the rule requests a page.
+Roke records the decision and runs the pager. The rule sees the receipt before
+it decides to finish. If the process
+dies after Roke saves the receipt, the next process can reconstruct the
+controller's state without sending another page.
 
-## Two model calls, zero LLM calls
+A rise from 60 °C to 75 °C might be normal during startup and unusual an hour
+later. The controller could use a fast model (System One) to
+recognize the heating cycle and a reasoning model (System Two) to interpret
+an unfamiliar pattern. The application still supplies the readings and decides
+when to run the controller. There may never be a conversation with a user.
 
-The [sensor rule](examples/process-model/src/triage.ts) pages the on-call engineer above 80 °C.
-Here is one turn with a 95 °C reading.
+Each of those decision makers can run in its own harness. A `Model` defines
+its starting state (`init`), how recorded events change that state (`evolve`) and
+which actions to request or when to finish (`decide`). Roke applies the same
+execution limits, event stream and recovery rules regardless of how the
+decision was made.
 
-| Session entry | What the rule remembers after `evolve` | What happens next |
-|---|---|---|
-| Opening with a reading of 95 °C | `reading: 95, paged: false` | `decide` requests `page_oncall` |
-| Decision to page | `reading: 95, paged: false` | Roke runs the registered action |
-| Successful answer | `reading: 95, paged: true` | `decide` finishes the turn |
+## Recovering a payment after a crash
 
-A **harness** connects a model to a store and its actions. A **session** keeps the history
-across turns. At turn start and after compaction, Roke calls `init` and folds the active
-history through `evolve`. It then applies only new entries. Rebuilding state never calls
-`decide` or reruns actions.
+A billing agent asks to charge $42. The payment service accepts the charge, but
+the process running the agent (the worker) dies before the agent can respond.
+The next worker opens the same session and reads the log.
 
-A repair can take a month. An action can suspend, the worker can exit, and your app can
-[resume the session](examples/recipes/src/02-approval) when a verified callback arrives.
+| Last committed record | Recovery |
+|---|---|
+| Payment receipt | Roke reads the result without calling the payment tool again. |
+| Decision to call a tool marked `idempotent: true` | While the request is pending, Roke can retry the call with the same action ID. The tool looks up the charge and returns the existing receipt. |
+| Intent to run a non-idempotent tool | Roke reports `ACTION_OUTCOME_UNKNOWN`. Your application needs to verify the charge before trying again. |
+
+Roke commits intent before it runs a non-idempotent action. A crash can still
+separate the charge from the write that records the receipt, so Roke can't
+guarantee exactly-once effects in an external system.
+
+Run the [payment example](examples/tool-reconciliation/) from a checkout to kill
+the process at different points and count charges in a simulated ledger.
+
+```sh
+bun install
+bun run example tool-reconciliation
+```
+
+## Building on the kernel
+
+A harness connects a model to actions and a store. You can run a harness on
+its own, [expose it as an action](packages/roke/README.md#delegation) or
+[build your own runtime](packages/roke/README.md#shape) from the public
+primitives that Roke uses for its [chat agent](examples/recipes/src/01-chat-tool/agent.ts).
+
+Roke bounds time, iterations, tokens and buffers. A delegated harness inherits
+the caller's limits or tighter ones. When a new worker claims a session, the
+previous worker's next write fails with `SESSION_FENCED`.
+
+You supply the integrations and decide how to coordinate workers, authorize
+requests, plan tasks and manage memory. See [non-goals](docs/non-goals.md) and
+[deployment and upgrade limits](docs/deployment.md#shutdown-and-rolling-deployment).
 
 ## Quickstart
 
-```sh
-bun add @expediagroup/roke zod   # or: npm install @expediagroup/roke zod
-```
+Roke runs on Bun 1.2+ and Node 24+ with `zod` as its only runtime dependency.
+Save the example as `triage.mts`. It uses SQLite and a simulated pager.
 
-Save this as `triage.ts` and run `bun triage.ts`. The pager returns a local receipt.
-A turn runs as you consume its events. Drain `turn.events` before awaiting `turn.result`.
+| Runtime | Install | Run |
+|---|---|---|
+| Bun | `bun add @expediagroup/roke zod` | `bun triage.mts` |
+| Node | `npm install @expediagroup/roke zod` | `node triage.mts` |
+
+Reading `turn.events` drives the turn. At 95 °C you'll see `Running page_oncall`,
+then `On-call paged.` Change the reading to 80 °C and the rule skips the page.
 
 <details>
-<summary>Show triage.ts</summary>
+<summary>Show triage.mts</summary>
 
 ```ts
 import { asModel, createExecutable, openHarness, sqliteStore } from '@expediagroup/roke';
@@ -97,8 +135,11 @@ await using harness = await openHarness({
   executables: [page],
 });
 const turn = harness.turn({ input: { sensor: 'boiler', celsius: 95 } });
+// Reading the stream drives the turn.
 for await (const event of turn.events) {
-  void event;
+  if (event.type === 'execution.started' && event.producer.kind === 'action') {
+    console.log('Running', event.producer.name);
+  }
 }
 const result = await turn.result;
 console.log(result.text); // On-call paged.
@@ -106,14 +147,35 @@ console.log(result.text); // On-call paged.
 
 </details>
 
-## Core guarantees
+### The controller’s state
 
-| When | What Roke does |
-|---|---|
-| A non-idempotent action starts | Commits intent before running the body. |
-| Recovery finds intent without an answer | Reports `ACTION_OUTCOME_UNKNOWN`. Only mark actions `idempotent: true` if repeating them is safe. |
-| A new worker claims a session | Fences the old writer with `SESSION_FENCED`. |
-| A harness delegates | Bounds time, iterations, tokens and buffers at least as tightly as the parent. |
+The [sensor rule](examples/process-model/src/triage.ts) pages the on-call engineer above 80 °C.
+Here is one turn with a 95 °C reading.
+
+| Session entry | What the rule remembers after `evolve` | What happens next |
+|---|---|---|
+| Opening with a reading of 95 °C | `reading: 95, paged: false` | `decide` requests `page_oncall` |
+| Decision to page | `reading: 95, paged: false` | Roke runs the registered action |
+| Successful answer | `reading: 95, paged: true` | `decide` finishes the turn |
+
+A session keeps the history across turns. At the start of each turn and after
+compaction, Roke rebuilds state from the active history with `init` and `evolve`.
+Between rebuilds it applies `evolve` only to new entries. Rebuilding state never
+calls `decide` or runs an action.
+
+If a repair takes a month, the worker can exit while the action is suspended.
+Your application can [resume the session](examples/recipes/src/02-approval)
+when it receives and verifies the technician's callback.
+
+## An LLM can write the decision maker
+
+If a support ticket already has a team label, the router can use it directly.
+If the label is missing, you might ask an LLM to infer the team from the title.
+
+An LLM could write the router itself. The program would read the label and call
+a chat agent only when it needs help. A [program adapter](https://opensource.expediagroup.com/roke/concept.html#program)
+could save the continuation with the decision and resume the program with the
+agent's answer.
 
 ## Run from the repository
 
@@ -130,8 +192,8 @@ bun run test:examples           # Test examples separately
 ## Beyond agents
 
 In [Clockwork City](examples/clockwork-city/), scrub back to the first second and raise
-the bridge. The fuel train stops. The east bank goes dark. Roke [forks the history](packages/roke/README.md#branches)
-when you change the simulation. Scrubbing alone runs no turns.
+the bridge. The fuel train can't cross, so the east bank loses power. Roke [forks the history](packages/roke/README.md#branches)
+when you change the simulation. Scrubbing reads recorded positions without running another turn.
 
 Run `bun run example clockwork-city` to compare both timelines side by side.
 
