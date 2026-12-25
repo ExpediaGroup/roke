@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "typescript": "^7.1.2"
   },
   "description": "A resumable Psychoscript fare watcher with LLM fallback and booking approval",
   "needsCreds": false

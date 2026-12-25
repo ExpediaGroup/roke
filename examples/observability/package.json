@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "typescript": "^7.1.2"
   },
   "description": "Observability and call middleware on aroundModelCall and aroundActionCall: structured spans, metrics, action retry, and model rate limiting",
   "needsCreds": false
