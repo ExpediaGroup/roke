@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "typescript": "^7.1.2"
   },
   "description": "Bridging MCP server tools into Roke executables using the official @modelcontextprotocol/sdk, with idempotent-false defaults and cancellation propagation",
   "needsCreds": false

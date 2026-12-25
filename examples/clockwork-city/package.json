@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.2.0",
-    "typescript": "^5.7.0"
+    "typescript": "^7.1.2"
   },
   "description": "Scrub a mechanical city and fork its railway history in the browser",
   "needsCreds": false
